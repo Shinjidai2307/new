@@ -1,0 +1,22 @@
+PONTO E SALÁRIO — versão para site próprio
+==========================================
+
+Arquivos (envie TODOS, soltos, na raiz do repositório):
+  index.html, calc.js, i18n.js, manifest.json, sw.js,
+  icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+
+Os mesmos arquivos servem para qualquer link. Cada repositório (link) guarda
+os seus próprios dados no aparelho, separados dos outros.
+
+Atualizar um site que já existe:
+  No repositório > Add file > Upload files > arraste os 9 arquivos > Commit changes.
+  (substitui os antigos; os dados de quem usa não são apagados)
+
+Criar um link novo (ex.: versão limpa para compartilhar):
+  1. "+" > New repository > nome (ex.: ponto) > Public > Create repository
+  2. "uploading an existing file" > arraste os 9 arquivos > Commit changes
+  3. Settings > Pages > Branch: main, / (root) > Save
+  4. Link: https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/
+
+NUNCA envie o arquivo de backup (meu-backup-ponto.json) para o GitHub:
+ele tem os seus dados de salário e o repositório é público.

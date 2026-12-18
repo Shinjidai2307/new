@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ponto e salário</title>
+<meta name="theme-color" content="#060a12">
+<meta name="description" content="Controle de ponto e salário para quem trabalha no Japão.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ponto">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060a12;--bg2:#0c1424;--ink:#e6f1ff;--mute:#8ea3bf;--line:rgba(120,200,255,.16);--cy:#2ee6ff;--pk:#ff4d7d;--gd:#ffd166;--card:rgba(255,255,255,.04);--disp:'Chakra Petch',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,'Hiragino Sans','Noto Sans JP','PingFang SC','Microsoft YaHei',sans-serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(900px 520px at 85% -8%,rgba(46,230,255,.16),transparent 60%),radial-gradient(800px 500px at -10% 35%,rgba(0,110,255,.13),transparent 60%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(rgba(120,200,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,200,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 80%)}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.1;margin:0;letter-spacing:.01em}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);transition:background .15s,border-color .15s}
+button:hover{border-color:rgba(46,230,255,.45)}
+input,select{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:rgba(255,255,255,.06);color:var(--ink)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--cy)}.neg{color:var(--pk)}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(8px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5;background:rgba(6,10,18,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;padding-bottom:6px}
+.bar h1{font-size:18px;margin-inline-end:auto;display:flex;align-items:center;gap:8px}
+.bar h1::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--cy);box-shadow:0 0 12px var(--cy)}
+.bar select{min-height:36px;font-size:14px;padding:0 8px;max-width:11em}
+#sync{font-size:12px;color:var(--mute);width:100%;order:9}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%;order:10}
+nav a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px;white-space:nowrap;min-height:40px;display:flex;align-items:center;font-family:var(--disp);font-weight:600}
+nav a[aria-current]{color:var(--cy);background:rgba(46,230,255,.1);box-shadow:inset 0 -2px 0 var(--cy)}
+</style>
+<div class="bar"><div class="wrap">
+ <h1 data-t="app">Ponto e salário</h1>
+ <span id="barLogo"></span><select id="empSel" aria-label="Empresa"></select>
+ <select id="langSel" aria-label="Idioma"></select>
+ <nav><a href="#hoje" data-t="nav_hoje">Hoje</a><a href="#mes" data-t="nav_mes">Mês</a><a href="#ano" data-t="nav_ano">Ano</a><a href="#yukyu" data-t="nav_yukyu">Yukyu</a><a href="#ajustes" data-t="nav_aj">Ajustes</a><a href="#ajuda" data-t="help_nav">Ajuda</a></nav>
+ <span id="sync"></span>
+</div></div>
+
+<!-- HOJE -->
+<style>
+.hero{padding:18px 0 8px}
+.panel{background:linear-gradient(160deg,rgba(46,230,255,.08),rgba(255,255,255,.02) 40%);border:1px solid rgba(46,230,255,.28);border-radius:22px;padding:18px;box-shadow:0 0 0 1px rgba(46,230,255,.05),0 20px 60px -30px rgba(46,230,255,.35)}
+#hdate{color:var(--mute);font-size:15px}
+#empTag{font-family:var(--disp);font-size:13px;color:var(--cy);border:1px solid rgba(46,230,255,.4);border-radius:99px;padding:2px 10px 2px 3px;margin-inline-start:6px;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.lg{display:inline-grid;place-items:center;border-radius:28%;overflow:hidden;flex:none;font-family:var(--disp);font-weight:700;color:#03121c;letter-spacing:.02em;line-height:1}
+.lg img{width:100%;height:100%;object-fit:contain;background:#fff}
+#barLogo{display:flex}
+#clock{font-family:var(--disp);font-weight:700;font-size:clamp(70px,21vw,128px);line-height:1;letter-spacing:.02em;margin:8px 0 16px;color:var(--cy);text-shadow:0 0 28px rgba(46,230,255,.45)}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbtns button{min-height:76px;font-family:var(--disp);font-size:24px;font-weight:700;border-radius:18px;border:0;letter-spacing:.04em}
+#pIn{background:linear-gradient(135deg,#2ee6ff,#0096ff);color:#03121c;box-shadow:0 10px 30px -10px rgba(46,230,255,.6)}
+#pOut{background:linear-gradient(135deg,#ff4d7d,#ff7a45);color:#1a0610;box-shadow:0 10px 30px -10px rgba(255,77,125,.6)}
+.pbtns button:disabled{opacity:.25;box-shadow:none;cursor:default}
+#status{font-size:15px;margin-top:12px;min-height:1.5em;color:var(--mute)}
+.form h2{font-size:22px;margin:22px 0 12px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.form input{width:100%;font-size:18px;min-height:52px;font-variant-numeric:tabular-nums}
+.drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.drow input{width:auto;flex:1;min-width:10em}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.seg button,.chip{min-height:42px;font-size:14px;font-weight:600;font-family:var(--disp);letter-spacing:.03em}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--cy);color:#03121c;border-color:var(--cy);box-shadow:0 0 18px -4px var(--cy)}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 5.2em;gap:8px;align-items:start}
+input[type=time],input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:center;line-height:1.2}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:center;margin:0}
+.form .tm input{padding:0 6px}
+/* iPhone: campos de data/hora sem aparência nativa ficam com o texto no topo; padding simétrico centraliza */
+input[type=time],input[type=date],input[type=month]{height:auto;min-height:0;padding-top:13px;padding-bottom:13px;line-height:22px}
+.form input[type=time],.form input[type=date]{font-size:18px;padding-top:14px;padding-bottom:14px;line-height:24px}
+input[type=number]{line-height:normal}
+.form .tm input[type=number]{height:54px;min-height:54px;text-align:center}
+.drow input[type=date]{width:auto;flex:1 1 9em}
+.acts input[type=date],.acts input[type=month]{width:auto;flex:0 1 11em}
+.ends{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ends button{font-size:14px;min-height:38px;font-variant-numeric:tabular-nums}
+#rHay[aria-pressed=true]{background:var(--gd);color:#1b1300;border-color:var(--gd);font-weight:600}
+#rPrev{margin:14px 0;font-size:15px;min-height:1.5em;color:var(--cy)}
+#rSave{width:100%;min-height:58px;font-family:var(--disp);font-size:20px;font-weight:700;border-radius:16px;background:rgba(46,230,255,.12);border-color:rgba(46,230,255,.55);color:var(--cy)}
+#rMsg{min-height:1.4em;margin-top:8px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tiles div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tiles b{display:block;font-family:var(--disp);font-size:27px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.tiles span{font-size:13px;color:var(--mute)}
+section.v{padding:20px 0 48px}
+h2.t{font-size:26px;margin:0 0 14px}
+h3{font-size:18px;margin:28px 0 10px;color:var(--ink)}
+#miss{display:flex;gap:6px;flex-wrap:wrap}
+.paybox{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}.paybox b{font-family:var(--disp);font-size:30px;color:var(--cy);display:block;line-height:1.1}.paybox .big{font-family:var(--disp);font-size:20px;font-weight:600}
+.hol{color:var(--pk);font-size:11px;display:block}
+.tjal{border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.06);margin-bottom:16px}.tjal h3{margin:0 0 6px;color:var(--gd)}
+</style>
+<div id="v-hoje">
+ <div class="hero"><div class="wrap"><div class="panel">
+  <div id="hdate"></div>
+  <div id="clock" class="num">--:--</div>
+  <div class="pbtns"><button id="pIn" disabled data-t="btn_in">Entrada</button><button id="pOut" disabled data-t="btn_out">Saída</button></div>
+  <div id="status"></div>
+  <div class="form">
+   <h2 data-t="h_check">Conferir ou registrar</h2>
+   <div class="drow"><button class="chip" id="rOntem" data-t="b_yest">Ontem</button><button class="chip" id="rHoje" data-t="b_today">Hoje</button><input type="date" id="rDate" aria-label="Data"></div>
+   <div class="seg" id="rTurno"></div>
+   <div id="rTimes">
+    <div class="tm">
+     <label><span data-t="f_ini">Início</span><input type="time" id="rIni"></label>
+     <label><span data-t="f_fim">Fim</span><input type="time" id="rFim" step="300"></label>
+     <label><span data-t="f_int">Intervalo</span><input type="number" id="rInt" inputmode="numeric" data-tp="f_auto"></label>
+    </div>
+    <div class="ends"><button id="rM5" data-t="m5">−5 min</button><button id="rP5" data-t="p5">+5 min</button><span id="rEnds" style="display:contents"></span></div>
+    <div class="ends" id="rIniAdj"><span class="mute" style="align-self:center;font-size:13px" data-t="f_ini"></span><button id="rIM5" data-t="m5">−5</button><button id="rIP5" data-t="p5">+5</button></div>
+    <div class="ends" id="rHayRow" style="margin-top:14px"><button id="rHay" aria-pressed="false" data-t="hayade">Hayade</button><span id="rHayOpts" style="display:contents"></span></div>
+   </div>
+   <label style="margin-top:12px"><span data-t="f_obs">Observações</span><input id="rObs" maxlength="120" data-tp="f_opt"></label>
+   <div id="rPrev" class="num"></div>
+   <button id="rSave" data-t="save">Salvar</button>
+   <div id="rMsg"></div>
+  </div>
+ </div></div></div>
+ <section class="v"><div class="wrap">
+  <div id="tjAlert" class="box tjal" hidden></div>
+  <div id="jmAlert" class="box tjal" hidden></div>
+  <div id="setupBox" class="box" hidden style="border-color:rgba(255,209,102,.5);margin-bottom:16px"><span data-t="setup"></span> <a href="#ajuda" style="color:var(--cy)" data-t="help_open"></a> · <a href="#ajustes" style="color:var(--cy)" data-t="nav_aj"></a></div>
+  <div id="missBox" hidden><h3 style="margin-top:0" data-t="missing">Dias sem registro</h3><div id="miss"></div></div>
+  <div class="box paybox" id="payBox"></div>
+  <h2 class="t" id="hMonthT" style="margin-top:22px"></h2>
+  <div class="tiles">
+   <div><b id="mTot">0:00</b><span data-t="t_hours"></span></div>
+   <div><b id="mExt">0:00</b><span data-t="t_extra"></span></div>
+   <div><b id="mBru">¥0</b><span data-t="t_bru_now"></span></div>
+   <div><b id="mLiq" class="pos">¥0</b><span data-t="t_liq_est"></span></div>
+  </div>
+  <p class="mute" style="font-size:14px" data-t="hoje_note"></p>
+ </div></section>
+</div>
+
+<!-- MÊS -->
+<style>
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.mh h2{font-size:26px}
+#yTitle{margin-inline-end:auto}
+.nb{width:44px;padding:0;font-size:22px}
+#days{list-style:none;margin:16px 0 0;padding:0}
+#days li{border-top:1px solid var(--line)}
+#days button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:3.2em 6em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 4px;min-height:54px;cursor:pointer}
+#days button:hover{background:rgba(46,230,255,.04)}
+#days button:focus-visible{outline:2px solid var(--cy)}
+#days .wk{background:rgba(255,255,255,.015)}
+.dn{font-family:var(--disp);font-size:21px;font-weight:600;line-height:1}.dn small{display:block;font-family:Inter,sans-serif;font-size:12px;font-weight:400;color:var(--mute)}
+.tg{font-family:var(--disp);font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;text-align:center;border:1px solid var(--line);color:var(--mute);letter-spacing:.03em}
+.tg.DIA{color:var(--cy);border-color:rgba(46,230,255,.6);background:rgba(46,230,255,.08)}
+.tg.NOITE{color:#8fb6ff;border-color:rgba(120,160,255,.6);background:rgba(80,120,255,.1)}
+.tg.YUKYU{color:var(--gd);border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.08)}
+.tg.FERIADO{color:var(--pk);border-color:rgba(255,77,125,.5)}
+.hr{font-size:14px;color:var(--mute)}.hr b{color:var(--ink);font-weight:600}
+.am{text-align:end;font-size:15px;font-family:var(--disp);font-weight:600}
+.fc{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.box h3{margin:0 0 10px}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ln:last-child{border:0}.ln>span:last-child{font-variant-numeric:tabular-nums;text-align:end}
+.ln.big{font-family:var(--disp);font-size:20px;font-weight:700;border-top:1px solid rgba(46,230,255,.5);border-bottom:0;margin-top:4px;padding-top:10px}
+.ln.big>span:last-child{color:var(--cy)}
+.ln>span:first-child{flex:1 1 auto;min-width:0}.ln>span:last-child{flex:0 0 auto}
+.ln input{width:6.2em;max-width:30vw;text-align:end;min-height:36px;height:36px;padding:0 10px;font-size:16px;display:block;margin-inline-start:auto}
+.ln small{display:block;color:var(--mute);font-size:12px;font-family:Inter,sans-serif;font-weight:400}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#msg{font-size:14px;color:var(--mute);min-height:1.4em;margin-top:8px}
+</style>
+<section class="v" id="v-mes" hidden><div class="wrap">
+ <div class="mh"><button class="nb" id="mPrev" aria-label="‹">‹</button><div style="margin-inline-end:auto"><h2 id="mTitle"></h2><div id="mPay" class="mute" style="font-size:14px;margin-top:4px"></div></div><button class="nb" id="mNext" aria-label="›">›</button></div>
+ <div class="tiles">
+  <div><b id="sTot">0:00</b><span data-t="t_hours"></span></div>
+  <div><b id="sExt">0:00</b><span data-t="t_extra"></span></div>
+  <div><b id="sBru">¥0</b><span data-t="t_bruT"></span></div>
+  <div><b id="sLiq" class="pos">¥0</b><span data-t="t_liq"></span></div>
+ </div>
+ <div id="tjAlert2" class="box tjal" hidden style="margin-top:14px"></div>
+ <div id="jmAlert2" class="box tjal" hidden style="margin-top:14px"></div>
+ <ul id="days"></ul>
+ <div class="fc">
+  <div class="box"><h3 data-t="fech"></h3><div id="fech"></div></div>
+  <div class="box"><h3 data-t="desc"></h3><div id="desc"></div></div>
+ </div>
+ <div class="box" style="margin-top:16px"><h3 data-t="freq"></h3><div id="freq"></div></div>
+ <div class="acts"><button id="csv" data-t="csv"></button><button id="copy" data-t="copy"></button></div>
+ <div id="msg"></div>
+</div></section>
+
+<!-- ANO -->
+<style>
+.bars{display:grid;gap:6px;margin-top:8px}
+.br{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7em;gap:10px;align-items:center;font-size:14px}
+.br .tr{background:rgba(255,255,255,.04);border-radius:6px;height:22px}
+.br i{display:block;height:22px;border-radius:6px;background:linear-gradient(90deg,#0096ff,#2ee6ff);box-shadow:0 0 14px -4px var(--cy)}
+.br span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{font-weight:600;color:var(--mute);font-size:13px}
+tfoot td{font-weight:600;border-top:1px solid rgba(46,230,255,.5);color:var(--cy)}
+</style>
+<section class="v" id="v-ano" hidden><div class="wrap">
+ <div class="mh"><button class="nb" id="yPrev" aria-label="‹">‹</button><h2 id="yTitle"></h2><button class="nb" id="yNextBtn" aria-label="›">›</button></div>
+ <div class="tiles">
+  <div><b id="aLiq" class="pos">¥0</b><span data-t="a_liq"></span></div>
+  <div><b id="aBru">¥0</b><span data-t="a_bru"></span></div>
+  <div><b id="aDesc">¥0</b><span data-t="a_desc"></span></div>
+  <div><b id="aHrs">0:00</b><span data-t="a_hrs"></span></div>
+ </div>
+ <h3 data-t="a_bars"></h3>
+ <div class="bars" id="bars"></div>
+ <h3 data-t="a_sum"></h3>
+ <div class="scroll"><table><thead><tr><th data-t="th_month"></th><th data-t="th_pay"></th><th data-t="th_bru"></th><th data-t="th_desc"></th><th data-t="th_liq"></th><th data-t="th_hrs"></th><th data-t="th_ext"></th><th data-t="th_pagos"></th><th data-t="th_yuk"></th></tr></thead><tbody id="yBody"></tbody><tfoot id="yFoot"></tfoot></table></div>
+ <h3 data-t="central"></h3>
+ <div class="tiles">
+  <div><b id="cAdm">—</b><span data-t="c_adm"></span></div>
+  <div><b id="cTempo">—</b><span data-t="c_tempo"></span></div>
+  <div><b id="cAcum" class="pos">¥0</b><span data-t="c_acum"></span></div>
+  <div id="cAllBox"><b id="cAll" class="pos">¥0</b><span id="cAllL"></span></div>
+ </div>
+ <div class="scroll" style="margin-top:12px"><table><thead><tr><th data-t="th_year"></th><th data-t="th_bru"></th><th data-t="th_liq"></th><th data-t="th_hrs"></th><th data-t="th_yuk"></th></tr></thead><tbody id="cBody"></tbody></table></div>
+</div></section>
+
+<!-- YUKYU -->
+<section class="v" id="v-yukyu" hidden><div class="wrap">
+ <h2 class="t" data-t="y_title"></h2>
+ <div class="tiles">
+  <div><b id="ySaldo" class="pos">0</b><span data-t="y_saldo"></span></div>
+  <div><b id="yConc">0</b><span data-t="y_conc"></span></div>
+  <div><b id="yUsado">0</b><span data-t="y_usado"></span></div>
+ </div>
+ <div class="box" id="yukNext" style="margin:16px 0"></div>
+ <p id="yAlert" style="font-size:16px;margin:16px 0"></p>
+ <div class="scroll" id="lotsWrap"><table><thead><tr><th data-t="th_lot"></th><th data-t="th_grant"></th><th data-t="th_dir"></th><th data-t="th_used"></th><th data-t="th_rest"></th><th data-t="th_exp"></th><th data-t="th_st"></th></tr></thead><tbody id="lots"></tbody></table></div>
+ <p class="mute" style="font-size:14px" data-t="y_rule"></p>
+</div></section>
+
+<!-- AJUSTES -->
+<style>
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 16px}
+.fg label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.fg input,.fg select{width:100%}
+.chk{display:flex!important;align-items:center;gap:10px;color:var(--ink)!important;font-size:15px!important}
+.chk input{width:22px!important;min-height:22px;accent-color:var(--cy)}
+.pri{background:var(--cy);color:#03121c;border-color:var(--cy);font-weight:600}
+.danger{color:var(--pk);border-color:rgba(255,77,125,.4)}
+</style>
+<section class="v" id="v-ajustes" hidden><div class="wrap">
+ <h2 class="t" data-t="aj"></h2>
+ <div class="box">
+  <h3 style="margin-top:0" data-t="emp_h"></h3>
+  <div class="fg">
+   <label><span data-t="emp_name"></span><input id="empName" maxlength="40"></label>
+   <div style="display:flex;gap:12px;align-items:center;grid-column:1/-1"><span id="logoPrev"></span>
+    <div style="display:grid;gap:6px"><span class="mute" style="font-size:13px" data-t="logo_p"></span>
+     <div class="acts" style="margin:0"><label class="chip" style="display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);font-size:14px"><span data-t="logo_up"></span><input type="file" id="logoFile" accept="image/*" hidden></label><button id="logoRm" data-t="logo_rm"></button></div></div></div>
+   <label><span data-t="lang"></span><select id="langSel2"></select></label>
+   <label><span data-t="f_yukyuTipo"></span><select id="empYk"></select></label>
+   <label class="chk"><input type="checkbox" id="empAru"><span data-t="f_arubaito"></span></label>
+  </div>
+  <div class="acts"><button id="empAdd" data-t="emp_add"></button><button id="empDel" class="danger" data-t="emp_del"></button></div>
+ </div>
+ <h3 data-t="s_sal"></h3>
+ <div class="fg" id="fSal"></div>
+ <div class="box" id="escBox" style="margin-top:14px">
+  <h3 style="margin-top:0" data-t="esc_h"></h3>
+  <p class="mute" style="font-size:14px;margin-top:0" data-t="esc_p"></p>
+  <div class="scroll"><table><thead><tr><th data-t="esc_from"></th><th data-t="esc_h"></th><th></th></tr></thead><tbody id="escBody"></tbody></table></div>
+  <div class="acts"><input type="date" id="escDesde" aria-label="Data"><select id="escTipo" aria-label="Escala"></select><button id="escAdd" data-t="esc_add"></button></div>
+ </div>
+ <h3 data-t="s_ben"></h3>
+ <div class="box" style="margin-bottom:14px;border-color:rgba(46,230,255,.45)">
+  <h3 style="margin-top:0" data-t="cal_h"></h3>
+  <p class="mute" style="font-size:14px;margin-top:0" data-t="cal_p"></p>
+  <div class="fg" id="calF"></div>
+  <div class="acts"><button id="calBtn" class="pri" data-t="cal_btn"></button></div>
+  <div id="calRes" style="margin-top:12px"></div>
+ </div>
+ <div class="fg" id="fDesc"></div>
+ <div class="acts"><button class="pri" id="saveS" data-t="s_save"></button><span id="sMsg" class="mute" style="align-self:center;font-size:14px"></span></div>
+
+ <h3 data-t="fx_h"></h3>
+ <div class="scroll"><table><thead><tr><th data-t="fx_from"></th><th data-t="fx_band"></th><th></th></tr></thead><tbody id="fxBody"></tbody></table></div>
+ <div class="acts"><input type="month" id="fxDesde" aria-label="Mês"><select id="fxVal" aria-label="Faixa"></select><button id="fxAdd" data-t="fx_add"></button></div>
+
+ <h3 data-t="jm_h"></h3>
+ <p class="mute" style="font-size:14px;margin-top:0" data-t="jm_p"></p>
+ <div class="scroll"><table><thead><tr><th data-t="th_period"></th><th data-t="th_annual"></th><th data-t="th_jun"></th><th data-t="th_rest12"></th><th></th></tr></thead><tbody id="jmBody"></tbody></table></div>
+ <div class="acts"><label class="mute" for="jmAno" style="align-self:center" data-t="jm_start"></label><input type="number" id="jmAno" inputmode="numeric" style="width:6.5em"><input type="number" id="jmVal" inputmode="numeric" data-tp="jm_val" style="width:10em" aria-label="¥"><button id="jmAdd" data-t="add"></button></div>
+
+ <h3 data-t="tj_h"></h3>
+ <div class="acts" style="margin-top:0"><label for="tjY" class="mute" style="align-self:center" data-t="year"></label><input type="number" id="tjY" style="width:6.5em" inputmode="numeric"></div>
+ <label class="chk" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="tjAuto" style="width:22px;min-height:22px;accent-color:var(--cy)"><span data-t="f_autoTeiji"></span></label>
+ <div id="tjStatus" class="pos" style="font-size:14px;margin-top:6px"></div>
+ <div id="tj" style="margin-top:12px"></div>
+ <h3 data-t="bk_h"></h3>
+ <div class="box">
+  <p class="mute" style="font-size:14px;margin-top:0" data-t="bk_p"></p>
+  <div class="acts" style="margin-top:0"><button class="pri" id="bkDl" data-t="bk_dl"></button><button id="bkCopy" data-t="bk_copy"></button>
+   <label class="chip" style="display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px"><span data-t="bk_rest"></span><input type="file" id="bkFile" hidden></label></div>
+  <textarea id="bkPaste" rows="2" data-tp="bk_paste" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.06);color:var(--ink);padding:10px;font:13px/1.4 ui-monospace,monospace"></textarea>
+  <div id="bkMsg" style="font-size:14px;margin-top:8px;min-height:1.4em"></div>
+  <button id="bkGo" class="pri" hidden data-t="bk_go" style="margin-top:8px"></button>
+ </div>
+ <p class="mute" style="font-size:14px" id="where"></p>
+</div></section>
+
+<!-- AJUDA -->
+<style>
+.hsec{counter-reset:none;display:grid;gap:12px;margin-top:16px}
+.hsec .box h3{margin:0 0 8px;color:var(--cy)}
+.hsec ol{margin:0;padding-inline-start:1.2em;display:grid;gap:6px}
+.hsec li{line-height:1.45}
+</style>
+<section class="v" id="v-ajuda" hidden><div class="wrap">
+ <h2 class="t" data-t="help_title"></h2>
+ <p class="mute" data-t="help_intro"></p>
+ <div class="hsec" id="helpBody"></div>
+ <div class="acts"><a href="#ajustes"><button class="pri" data-t="nav_aj"></button></a><a href="#hoje"><button data-t="nav_hoje"></button></a></div>
+</div></section>
+
+<!-- EDITOR -->
+<style>
+#ov{position:fixed;inset:0;background:rgba(0,4,10,.65);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--bg2);border:1px solid rgba(46,230,255,.3);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:600px){#ov{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{font-size:22px;margin-bottom:4px}
+.del{background:transparent;color:var(--pk);margin-inline-start:auto;border-color:transparent}
+#ePrev{font-size:14px;color:var(--cy);margin-top:10px;min-height:1.4em}
+</style>
+<div id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+ <h2 id="eTitle"></h2>
+ <div class="seg" id="eTurno"></div>
+ <div class="fg" id="eTimes">
+  <label><span data-t="f_ini"></span><input type="time" id="eIni"></label>
+  <label><span data-t="f_fim"></span><input type="time" id="eFim" step="300"></label>
+  <label><span data-t="e_int"></span><input type="number" id="eInt" inputmode="numeric" data-tp="e_auto"></label>
+  <label class="chk" id="eHayL"><input type="checkbox" id="eHay"><span data-t="hayade"></span></label>
+ </div>
+ <div class="fg" style="margin-top:12px"><label><span data-t="f_obs"></span><input id="eObs" maxlength="120"></label></div>
+ <div id="ePrev" class="num"></div>
+ <div class="acts"><button class="pri" id="eSave" data-t="save"></button><button id="eCancel" data-t="cancel"></button><button class="del" id="eDel" data-t="e_clear"></button></div>
+</div></div>
+
+<script>window.PONTO_CLEAN=true;window.PONTO_SITE=true</script>
+<script src="i18n.js"></script>
+<script src="calc.js"></script>
+<script>
+{
+const C=window.Calc,L=window.I18N,$=i=>document.getElementById(i),pad=C.pad;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=(()=>{try{return localStorage.getItem('ponto-lang')}catch(e){}})()||'pt';if(!L[lang])lang='pt';
+const t=(k,...a)=>String((L[lang]&&L[lang][k])??L.pt[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
+const loc=()=>L[lang]._loc;
+const hm=m=>{m=Math.max(0,Math.round(m||0));return Math.floor(m/60)+':'+pad(m%60)};
+const yen=n=>(n<0?'-':'')+'¥'+Math.abs(Math.round(n||0)).toLocaleString(loc());
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const todayK=()=>C.keyOf(new Date());
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fd=d=>d.toLocaleDateString(loc());
+const ymLabel=ym=>{const[y,m]=ym.split('-').map(Number);return cap(new Date(y,m-1,1).toLocaleDateString(loc(),{month:'long',year:'numeric'}))};
+const mName=(i,f='long')=>cap(new Date(2026,i,1).toLocaleDateString(loc(),{month:f}));
+const wdS=d=>d.toLocaleDateString(loc(),{weekday:'short'}).replace('.','');
+const TURNOS=['DIA','NOITE','YUKYU','FOLGA','FERIADO'];
+const tn=x=>x?(x==='DIA'&&S.arubaito?t('T_WORK'):t('T_'+x)):'—';
+const turnos=()=>(S.arubaito?['DIA','YUKYU','FOLGA','FERIADO']:TURNOS).filter(x=>x!=='YUKYU'||S.yukyuTipo!=='off'||Object.values(D).some(d=>d.turno==='YUKYU'));
+const clean=o=>JSON.parse(JSON.stringify(o));
+const addMin=(s,m)=>{const x=((C.toMin(s)+m)%1440+1440)%1440;return pad(Math.floor(x/60))+':'+pad(x%60)};
+
+/* ---------- empresas e dados ---------- */
+const CLEAN=!!window.PONTO_CLEAN,LS=window.PONTO_SITE?('site'+location.pathname.replace(/[^\w]/g,'_')+'-'):CLEAN?'limpo-':'';
+let EMPS=[{id:'c1',nome:CLEAN?t('emp_first'):'NGK'}],cur=(()=>{try{return localStorage.getItem((window.PONTO_SITE?('site'+location.pathname.replace(/[^\w]/g,'_')+'-'):window.PONTO_CLEAN?'limpo-':'')+'ponto-emp')}catch(e){}})()||'c1';
+let DD={},MM={},SS={},S={...C.DEF},D={},M={},calc=C.make(S,D,M),store=null,loaded=false;
+let vm=todayK().slice(0,7),vy=new Date().getFullYear();
+const pre=e=>e==='c1'?'':e+'~';
+const newDefaults=()=>({...C.DEF,arubaito:true,principal:false,temShakai:false,temKoyo:false,faixas:[],jumin:[],refeicao:0,transp:0,admissao:todayK()});
+const cleanDefaults=()=>({...C.DEF,base:0,refeicao:0,transp:0,faixas:[],jumin:[],admissao:todayK(),kaigo:false});
+const settingsOf=e=>({...(e==='c1'?(CLEAN?cleanDefaults():C.DEF):newDefaults()),...(SS[e]||{})});
+function useEmp(){
+  if(!EMPS.some(e=>e.id===cur))cur=EMPS[0].id;
+  try{localStorage.setItem(LS+'ponto-emp',cur)}catch(e){}
+  D=DD[cur]||{};M=MM[cur]||{};S=settingsOf(cur);calc=C.make(S,D,M);
+}
+const rebuild=()=>{DD[cur]=D;MM[cur]=M;calc=C.make(S,D,M)};
+function apply(list){
+  DD={};MM={};SS={};
+  for(const v of list){if(!v)continue;const e=v.emp||'c1';
+    if(v.kind==='day'&&v.date)(DD[e]=DD[e]||{})[v.date]=v;
+    else if(v.kind==='month'&&v.ym)(MM[e]=MM[e]||{})[v.ym]=v;
+    else if(v.kind==='settings')SS[e]=v;
+    else if(v.kind==='meta'){if(Array.isArray(v.emps)&&v.emps.length)EMPS=v.emps;if(v.lang&&L[v.lang]&&!(()=>{try{return localStorage.getItem('ponto-lang')}catch(e){}})())lang=v.lang}}
+  useEmp();
+}
+async function cloud(){
+  const c=window.claude;if(!c)return null;
+  const db=await c.use('db');if(!db)return null;
+  let COL='ponto';
+  if(CLEAN){const u=await c.use('user');const uid=u&&await u.id();if(!uid)return null;COL='data/users/'+uid}
+  return new Promise(res=>{let first=true;
+    const tm=setTimeout(()=>{if(first){first=false;res(null)}},10000);
+    db.collection(COL).onSnapshot(snap=>{
+      apply(snap.docs.map(d=>d.data()));
+      if(first){first=false;clearTimeout(tm);res({kind:'cloud',save:(id,o)=>db.doc(COL+'/'+id).set(clean(o)),del:id=>db.doc(COL+'/'+id).delete()})}
+      else{fillEmpSel();render()}
+    },()=>{if(first){first=false;clearTimeout(tm);res(null)}});
+  });
+}
+function local(){
+  const K=LS+'ponto-salario-v1';let all={};
+  try{all=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+  try{if(window.PONTO_SITE&&!localStorage.getItem(K)&&/salaryreport/i.test(location.pathname)){const old=localStorage.getItem('limpo-ponto-salario-v1');if(old){localStorage.setItem(K,old);all=JSON.parse(old)||{}}}}catch(e){}
+  apply(Object.values(all));
+  const put=()=>{try{localStorage.setItem(K,JSON.stringify(all))}catch(e){}};
+  return{kind:'local',save:async(id,o)=>{all[id]=clean(o);put()},del:async id=>{delete all[id];put()}};
+}
+const empField=()=>cur==='c1'?{}:{emp:cur};
+async function saveDay(k,o){
+  if(o)D[k]={kind:'day',date:k,...empField(),...o};else delete D[k];
+  rebuild();render();
+  try{o?await store.save(pre(cur)+'d-'+k,D[k]):await store.del(pre(cur)+'d-'+k)}catch(e){flash(t('save_fail'))}
+}
+async function saveMonth(ym,patch){
+  M[ym]={kind:'month',ym,...empField(),...(M[ym]||{}),...patch};rebuild();render();
+  try{await store.save(pre(cur)+'m-'+ym,M[ym])}catch(e){flash(t('save_fail'))}
+}
+async function saveSettings(){
+  S={...S,kind:'settings',...empField()};SS[cur]=S;rebuild();render();
+  try{await store.save(pre(cur)+'settings',S);$('sMsg').textContent=t('s_saved')}catch(e){$('sMsg').textContent=t('s_fail')}
+  setTimeout(()=>$('sMsg').textContent='',4000);
+}
+async function saveMeta(){try{await store.save('meta',{kind:'meta',emps:EMPS,lang})}catch(e){}}
+function flash(s){$('msg').textContent=s;$('rMsg').textContent=s;setTimeout(()=>{$('msg').textContent=''},5000)}
+
+/* ---------- idioma ---------- */
+function applyI18n(){
+  document.documentElement.lang=loc();document.title=t('app');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  const opts=Object.keys(L).map(k=>`<option value="${k}">${esc(L[k]._name)}</option>`).join('');
+  for(const id of['langSel','langSel2']){$(id).innerHTML=opts;$(id).value=lang}
+}
+function setLang(l){if(!L[l])return;lang=l;try{localStorage.setItem('ponto-lang',l)}catch(e){}applyI18n();fillEmpSel();render();if(loaded)saveMeta()}
+$('langSel').onchange=e=>setLang(e.target.value);$('langSel2').onchange=e=>setLang(e.target.value);
+
+/* ---------- seletor de empresa ---------- */
+const PAL=['#2ee6ff','#ff4d7d','#ffd166','#7cf29a','#8fb6ff','#ff9f43','#c3f73a','#ff7ae0'];
+function initials(n){n=String(n||'?').trim();const w=n.split(/[\s\-_.・]+/).filter(Boolean);
+  if(w.length===1)return [...w[0]].slice(0,w[0].length<=4?4:2).join('').toUpperCase();return w.slice(0,3).map(x=>[...x][0]).join('').toUpperCase()}
+function logoHTML(e,sz){
+  if(!e)return '';
+  if(e.logo&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(e.logo))return `<span class="lg" style="width:${sz}px;height:${sz}px"><img alt="" src="${e.logo}"></span>`;
+  let hsh=0;for(const ch of String(e.nome))hsh=(hsh*31+ch.codePointAt(0))>>>0;
+  const ini=initials(e.nome);
+  return `<span class="lg" style="width:${sz}px;height:${sz}px;background:${PAL[hsh%PAL.length]};font-size:${Math.round(sz*(ini.length>2?.32:.42))}px">${esc(ini)}</span>`;
+}
+const curEmp=()=>EMPS.find(e=>e.id===cur);
+function fillEmpSel(){
+  $('barLogo').innerHTML=logoHTML(curEmp(),30);
+  $('empSel').innerHTML=EMPS.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('')+`<option value="__new">${esc(t('emp_add'))}</option>`;
+  $('empSel').value=cur;
+}
+function switchEmp(id){cur=id;useEmp();rK=null;fillEmpSel();render()}
+function addEmp(){
+  const id='c'+Date.now().toString(36);EMPS=[...EMPS,{id,nome:t('emp_new',EMPS.length+1)}];
+  saveMeta();switchEmp(id);location.hash='#ajustes';setTimeout(()=>$('empName').focus(),50);
+}
+$('empSel').onchange=e=>{if(e.target.value==='__new')addEmp();else switchEmp(e.target.value)};
+$('empAdd').onclick=addEmp;
+$('logoFile').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{const N=128,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,N,N);const r=Math.min(N/img.width,N/img.height);const w=img.width*r,h=img.height*r;
+    x.drawImage(img,(N-w)/2,(N-h)/2,w,h);URL.revokeObjectURL(url);
+    const data=cv.toDataURL('image/jpeg',.85);
+    EMPS=EMPS.map(z=>z.id===cur?{...z,logo:data}:z);saveMeta();fillEmpSel();e.target.value='';e.target.blur();$('logoPrev').innerHTML=logoHTML(curEmp(),64);$('logoRm').hidden=false;render()};
+  img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+};
+$('logoRm').onclick=()=>{EMPS=EMPS.map(z=>z.id===cur?{id:z.id,nome:z.nome}:z);saveMeta();fillEmpSel();renderAjustes();render()};
+$('empYk').onchange=e=>{S.yukyuTipo=e.target.value;e.target.blur();saveSettings();renderAjustes()};
+$('empAru').onchange=e=>{S.arubaito=e.target.checked;e.target.blur();rK=null;saveSettings();renderAjustes()};
+$('empName').onchange=e=>{const v=e.target.value.trim();if(!v)return;EMPS=EMPS.map(x=>x.id===cur?{...x,nome:v}:x);fillEmpSel();saveMeta();$('logoPrev').innerHTML=logoHTML(curEmp(),64);render()};
+let delArm=0;
+$('empDel').onclick=async()=>{
+  if(EMPS.length<2)return;
+  if(Date.now()-delArm>5000){delArm=Date.now();$('empDel').textContent=t('emp_del2');setTimeout(()=>$('empDel').textContent=t('emp_del'),5000);return}
+  const e=cur,p=pre(e);
+  const ids=[...Object.keys(DD[e]||{}).map(k=>p+'d-'+k),...Object.keys(MM[e]||{}).map(k=>p+'m-'+k),p+'settings'];
+  EMPS=EMPS.filter(x=>x.id!==e);delete DD[e];delete MM[e];delete SS[e];
+  await saveMeta();for(const id of ids){try{await store.del(id)}catch(x){}}
+  switchEmp(EMPS[0].id);$('empDel').textContent=t('emp_del');
+};
+
+/* ---------- ponto ---------- */
+function openShift(){
+  const k=todayK(),d=D[k];
+  if(d&&d.ini&&!d.fim&&d.turno!=='YUKYU')return k;
+  const y=new Date();y.setDate(y.getDate()-1);const yk=C.keyOf(y),yd=D[yk];
+  if(yd&&yd.ini&&!yd.fim&&(yd.turno==='NOITE'||S.arubaito))return yk;
+  return null;
+}
+const stdIni=x=>x==='NOITE'?(S.iniNoite||'20:30'):(S.iniDia||'08:30');
+$('pIn').onclick=()=>{
+  if(!loaded||openShift())return;
+  const k=todayK(),d=D[k]||{};
+  const turno=S.arubaito?'DIA':d.turno==='DIA'||d.turno==='NOITE'?d.turno:(new Date().getHours()<15?'DIA':'NOITE');
+  const ini=S.arubaito?addMin('00:00',Math.ceil(C.toMin(nowHM())/5)*5):stdIni(turno);rDirty=false;
+  saveDay(k,{...d,turno,ini,fim:undefined,int:undefined,hayade:undefined}).then(()=>{loadForm(k);$('rMsg').textContent=t('msg_in',tn(turno),ini)});
+};
+$('pOut').onclick=()=>{
+  const open=openShift();if(!loaded||!open)return;
+  const now=nowHM(),fim=addMin('00:00',Math.floor(C.toMin(now)/5)*5);rDirty=false;
+  saveDay(open,{...D[open],fim}).then(()=>{loadForm(open);$('rMsg').textContent=t('msg_out',fim,now)});
+};
+
+/* ---------- registro manual ---------- */
+let rK=null,rT='DIA',rDirty=false,rHay=false;
+function lastOf(k,f){const ks=Object.keys(D).filter(x=>x<k&&f(D[x])).sort();return ks.length?D[ks[ks.length-1]]:null}
+function loadForm(k){
+  rK=k;rDirty=false;const d=D[k]||{},wd=C.parseKey(k).getDay();
+  const lastW=lastOf(k,x=>(x.turno==='DIA'||x.turno==='NOITE')&&x.ini);
+  rT=d.turno||(S.arubaito?'DIA':wd%6===0?'FOLGA':(lastW?.turno||'DIA'));rHay=!!d.hayade&&!S.arubaito;
+  $('rDate').value=k;$('rIni').value=d.ini||(S.arubaito?(lastW?.ini||''):stdIni(rT));
+  $('rFim').value=d.fim||'';$('rInt').value=d.int??'';$('rObs').value=d.obs||'';
+  drawRT();rPrev();
+}
+function drawRT(){
+  $('rTurno').innerHTML=turnos().map(x=>`<button aria-pressed="${x===rT}" data-x="${x}">${esc(tn(x))}</button>`).join('');
+  document.querySelectorAll('#rTurno button').forEach(b=>b.onclick=()=>{rT=b.dataset.x;rDirty=true;
+    if((rT==='DIA'||rT==='NOITE')&&!rHay&&!S.arubaito)$('rIni').value=stdIni(rT);drawRT();rPrev()});
+  $('rTimes').hidden=!(rT==='DIA'||rT==='NOITE');
+  $('rHay').setAttribute('aria-pressed',rHay);$('rHayRow').hidden=!!S.arubaito;$('rIniAdj').hidden=!S.arubaito;
+  $('rHayOpts').innerHTML=rHay?[30,60,90,120].map(m=>{const x=addMin(stdIni(rT),-m);return `<button data-h="${x}">${x} · ${esc(t('before',m<60?m+'m':Math.floor(m/60)+'h'+(m%60?m%60:'')))}</button>`}).join(''):'';
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('rIni').value=b.dataset.h;rDirty=true;rPrev()});
+  const y=new Date();y.setDate(y.getDate()-1);
+  $('rHoje').setAttribute('aria-pressed',rK===todayK());$('rOntem').setAttribute('aria-pressed',rK===C.keyOf(y));
+}
+function rDraft(){const w=rT==='DIA'||rT==='NOITE';return{turno:rT,ini:w&&$('rIni').value||undefined,fim:w&&$('rFim').value||undefined,
+  int:w&&$('rInt').value!==''?+$('rInt').value:undefined,hayade:w&&rHay||undefined,obs:$('rObs').value.trim()||undefined}}
+$('rHay').onclick=()=>{rHay=!rHay;rDirty=true;$('rIni').value=rHay?addMin(stdIni(rT),-60):stdIni(rT);drawRT();rPrev()};
+const nudge=m=>{const f=$('rFim').value||(S.arubaito?nowHM():addMin(stdIni(rT),S.jornada+S.intCurto));$('rFim').value=addMin('00:00',Math.round((C.toMin(f)+m)/5)*5);rDirty=true;rPrev()};
+$('rM5').onclick=()=>nudge(-5);$('rP5').onclick=()=>nudge(5);
+const nudgeI=m=>{const f=$('rIni').value||nowHM();$('rIni').value=addMin('00:00',Math.round((C.toMin(f)+m)/5)*5);rDirty=true;rPrev()};
+$('rIM5').onclick=()=>nudgeI(-5);$('rIP5').onclick=()=>nudgeI(5);
+function prevText(r,o){
+  if(r.yuk)return t('prev_yuk',yen(r.pay));
+  if(r.total)return [t('prev_work',hm(r.total)),t('prev_ext',hm(r.extra)),r.noite?t('prev_night',hm(r.noite)):'',t('prev_int',r.int),yen(r.pay)].filter(Boolean).join(' · ');
+  return (o.turno==='DIA'||o.turno==='NOITE')?t('prev_fill'):'';
+}
+function rPrev(){
+  const o=rDraft(),base=addMin(stdIni(rT),S.jornada+S.intCurto),ini=$('rIni').value;
+  $('rEnds').innerHTML=S.arubaito?(ini?[3,4,5,6,8].map(h=>{const e=addMin(ini,h*60+C.make(S,{},{}).autoInt(h*60));return `<button data-e="${e}">${e} · ${esc(t('ends_h',h))}</button>`}).join(''):''):
+    [0,60,120,180].map(x=>{const e=addMin(base,x);return `<button data-e="${e}">${e}${x?'':' · '+esc(t('normal'))}</button>`}).join('');
+  document.querySelectorAll('#rEnds button').forEach(b=>b.onclick=()=>{$('rFim').value=b.dataset.e;rDirty=true;rPrev()});
+  const r=C.make(S,{...D,[rK]:{kind:'day',date:rK,...o}},M).day(rK,null);
+  $('rPrev').textContent=prevText(r,o);
+  $('rSave').textContent=D[rK]?t('save_ch'):t('save');
+}
+for(const id of['rIni','rFim','rInt','rObs'])$(id).addEventListener('input',()=>{rDirty=true;rPrev()});
+$('rDate').onchange=e=>{if(e.target.value)loadForm(e.target.value)};
+$('rHoje').onclick=()=>loadForm(todayK());
+$('rOntem').onclick=()=>{const y=new Date();y.setDate(y.getDate()-1);loadForm(C.keyOf(y))};
+$('rSave').onclick=async()=>{
+  if(!loaded||!rK)return;const o=rDraft();
+  if((o.turno==='DIA'||o.turno==='NOITE')&&(!o.ini||!o.fim)){$('rMsg').textContent=t('msg_need');return}
+  await saveDay(rK,o);rDirty=false;
+  $('rMsg').textContent=t('msg_saved',fd(C.parseKey(rK)));setTimeout(()=>$('rMsg').textContent='',4000);rPrev();
+};
+function missing(){
+  if(S.arubaito)return [];
+  const k0=todayK(),ym=k0.slice(0,7),out=[];
+  for(let i=1;;i++){const k=`${ym}-${pad(i)}`;if(k>=k0)break;const wd=C.parseKey(k).getDay(),d=D[k];
+    if(wd%6!==0&&(!d||((d.turno==='DIA'||d.turno==='NOITE'||!d.turno)&&!(d.ini&&d.fim))))out.push(k)}
+  return out;
+}
+
+/* ---------- telas ---------- */
+function renderHoje(){
+  const now=new Date();
+  $('hdate').innerHTML=esc(cap(now.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})))+`<span id="empTag">${logoHTML(curEmp(),20)}${esc(curEmp()?.nome||'')}</span>`;
+  $('clock').textContent=pad(now.getHours())+':'+pad(now.getMinutes());
+  if(!loaded)return;
+  if(!rK)loadForm(openShift()||todayK());
+  else if(!rDirty&&!document.activeElement?.closest?.('.form'))loadForm(rK);
+  else drawRT();
+  const open=openShift(),td=D[todayK()]||{};
+  $('pIn').disabled=!!open||!!(td.ini&&td.fim);$('pOut').disabled=!open;
+  $('status').textContent=open?t('st_working',D[open].ini,open!==todayK()?t('st_yest'):'',tn(D[open].turno)):
+    td.ini&&td.fim?t('st_today',td.ini,td.fim):S.arubaito?t('ar_hint'):t('st_hint',stdIni('DIA'),stdIni('NOITE'));
+  drawTjAlert('tjAlert');drawJmAlert('jmAlert');
+  $('setupBox').hidden=!(S.base>0)?false:true;
+  const ms=missing();$('missBox').hidden=!ms.length;
+  $('miss').innerHTML=ms.map(k=>{const d=C.parseKey(k);return `<button data-m="${k}">${d.getDate()} ${esc(wdS(d))}</button>`}).join('');
+  document.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{loadForm(x.dataset.m);scrollTo({top:0,behavior:'smooth'})});
+  {const td0=C.parseKey(todayK());let ym=todayK().slice(0,7);
+   const prevYm=x=>{const[y,m]=x.split('-').map(Number),d=new Date(y,m-2,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+   ym=prevYm(ym);let pd=C.payDate(ym,S.payDia);if(pd<td0){ym=todayK().slice(0,7);pd=C.payDate(ym,S.payDia)}
+   const left=Math.round((pd-td0)/864e5),om=calc.month(ym,todayK(),nowHM());
+   $('payBox').innerHTML=`<div><span class="mute" style="font-size:13px">${esc(t('pay_next'))}</span><b>${esc(cap(pd.toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short'})))}</b><span class="mute" style="font-size:14px">${esc(left?t('pay_left',left):t('pay_today'))}</span></div>
+     <div style="text-align:end;margin-inline-start:auto"><span class="mute" style="font-size:13px">${esc(t('pay_ref',ymLabel(ym)))}</span><div class="big">${yen(om.liq)}</div></div>`;}
+  const k=todayK(),o=calc.month(k.slice(0,7),k,nowHM());
+  $('hMonthT').textContent=ymLabel(k.slice(0,7));
+  $('mTot').textContent=hm(o.tot);$('mExt').textContent=hm(o.extra);$('mBru').textContent=yen(o.brutoT);$('mLiq').textContent=yen(o.liq);
+}
+const pctL=(v,o)=>o.brutoT>0&&v?`<small>${esc(t('pct_bruto',(v/o.brutoT*100).toLocaleString(loc(),{maximumFractionDigits:2})+'%'))}</small>`:'';
+const line=(a,b,cls='')=>`<div class="ln ${cls}"><span>${a}</span><span>${b}</span></div>`;
+const inLine=(lbl,id,val,ph,sub,pc='')=>`<div class="ln"><span>${lbl}${sub?`<small>${sub}</small>`:''}</span><span><input id="${id}" type="number" inputmode="numeric" value="${esc(val)}" placeholder="${esc(ph??'0')}">${pc}</span></div>`;
+function renderMes(){
+  const k=todayK(),o=calc.month(vm,k,nowHM()),mm=M[vm]||{};
+  $('mTitle').textContent=ymLabel(vm);$('mPay').textContent=t('pay_on',cap(C.payDate(vm,S.payDia).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long'})));drawTjAlert('tjAlert2');drawJmAlert('jmAlert2');
+  $('sTot').textContent=hm(o.tot);$('sExt').textContent=hm(o.extra);$('sBru').textContent=yen(o.brutoT);$('sLiq').textContent=yen(o.liq);
+  $('days').innerHTML=o.days.map(r=>{
+    const dt=C.parseKey(r.k),wd=dt.getDay(),x=r.turno;
+    const hrs=r.yuk?esc(t('yuk_paid',S.yukyuH)):r.ini?`<b>${esc(r.ini)}–${esc(r.fim||'…')}</b> · ${t('int_s')} ${r.ini&&r.fim?r.int:'–'} · <b>${hm(r.total)}</b>${r.extra?` <span class="pos">+${hm(r.extra)}</span>`:''}${r.noite?` · ${t('night_s')} ${hm(r.noite)}`:''}${D[r.k]?.hayade?` · <b style="color:var(--gd)">${esc(t('hay_tag'))}</b>`:''}${r.fds?` · <b style="color:var(--pk)">${esc(t('esc_tag',r.fds))}</b>`:''}`:'';
+    return `<li><button data-k="${r.k}" class="${wd%6===0?'wk':''}"><span class="dn">${dt.getDate()}<small>${esc(wdS(dt))}</small>${C.holiday(r.k)?`<small class="hol">${esc(C.holiday(r.k))}</small>`:''}</span><span class="tg ${esc(x)}">${esc(tn(x))}</span>
+      <span class="hr">${hrs}${r.obs?`<br>${esc(r.obs)}`:''}${r.cedo?` <span class="neg">· ${esc(t('early'))}</span>`:''}${r.open&&r.k!==k?` <span class="neg">· ${esc(t('nofim'))}</span>`:''}</span>
+      <span class="am num">${r.pay?yen(r.pay):''}</span></button></li>`}).join('');
+  document.querySelectorAll('#days button').forEach(b=>b.onclick=()=>openEditor(b.dataset.k));
+  const ae=document.activeElement;
+  if(!(ae&&ae.tagName==='INPUT'&&($('fech').contains(ae)||$('desc').contains(ae)))){
+    $('fech').innerHTML=line(t('l_norm'),yen(o.pNorm))+line(t('l_ext'),yen(o.pExtra))+line(t('l_adic'),yen(o.pAdic))+
+      line(`<b>${t('l_bruto')}</b>`,`<b>${yen(o.bruto)}</b>`)+line(`${t('l_ref')}<small>${t('l_days',o.d8,yen(S.refeicao))}</small>`,yen(o.ref))+
+      line(`${t('l_transp')}<small>${t('l_days',o.dPay,yen(S.transp))}</small>`,yen(o.transp))+inLine(t('l_bonus'),'fBonus',mm.bonus??'')+
+      line(t('l_bruT'),yen(o.brutoT))+line(t('l_desc'),yen(o.desc))+line(t('l_liq'),yen(o.liq),'big');
+    const sh=S.temShakai!==false;
+    $('desc').innerHTML=(sh?line(`${t('d_faixa')}<small>標準報酬月額${o.faixaAuto?' · '+esc(t('tag_auto')):''}</small>`,yen(o.faixa))+
+      line(`${t('d_kenko')}<small>Kenko ${S.rKenko}%</small>`,yen(o.kenko)+pctL(o.kenko,o))+line(`${t('d_kodomo')}<small>Kodomo ${S.rKodomo}%</small>`,yen(o.kodomo)+pctL(o.kodomo,o))+
+      line(`${t('d_kaigo')}<small>Kaigo ${S.kaigo?S.rKaigo+'%':t('off')}</small>`,yen(o.kaigo)+pctL(o.kaigo,o))+line(`${t('d_nenkin')}<small>Kosei Nenkin ${S.rNenkin}%</small>`,yen(o.nenkin)+pctL(o.nenkin,o))
+      :line(`<span class="mute">${t('d_none')}</span>`,''))+
+      line(`${t('d_koyo')}<small>${S.temKoyo!==false?t('d_koyo_s',S.rKoyo):t('off')}</small>`,yen(o.koyo)+pctL(o.koyo,o))+
+      line(t('d_base'),yen(o.baseIR))+
+      inLine(t('d_ir'),'fIr',mm.ir??'',String(o.irAuto),o.irManual?t('d_ir_calc',yen(o.irAuto)):(S.principal===false?t('d_ir_sec'):t('d_ir_s',S.dep,o.irAno)),pctL(o.ir,o))+
+      inLine(t('d_jumin'),'fJumin',mm.jumin??'',String(o.juminAuto),o.juminManual?t('d_jm_would',yen(o.juminAuto)):(o.juminAuto?t('d_jm_auto'):t('d_jm_none')),pctL(o.jumin,o))+
+      inLine(t('d_outros'),'fOutros',mm.outros??'','0',t('d_outros_s'))+inLine(t('d_adiant'),'fAdiant',mm.adiant??'','0')+line(t('d_total'),yen(o.desc)+pctL(o.desc,o),'big')+`<p class="mute" style="font-size:13px;margin:10px 0 0">${esc(t('d_rate_note'))}</p>`;
+    for(const[id,f]of[['fBonus','bonus'],['fIr','ir'],['fJumin','jumin'],['fOutros','outros'],['fAdiant','adiant']])
+      $(id).onchange=e=>saveMonth(vm,{[f]:e.target.value===''?null:+e.target.value});
+  }
+  $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
+    (S.arubaito?'':line(t('q_cedo',hm(S.jornada)),o.cedo))+line(t('q_hours'),hm(o.tot))+line(t('q_ext'),hm(o.extra))+line(t('q_night'),hm(o.noite));
+}
+function yearData(y,c=calc){const k=todayK(),n=nowHM();return Array.from({length:12},(_,i)=>c.month(`${y}-${pad(i+1)}`,k,n))}
+function renderAno(){
+  $('yTitle').textContent=vy;
+  const ms=yearData(vy),sum=f=>ms.reduce((a,o)=>a+o[f],0);
+  $('aLiq').textContent=yen(sum('liq'));$('aBru').textContent=yen(sum('brutoT'));$('aDesc').textContent=yen(sum('desc'));$('aHrs').textContent=hm(sum('tot'));
+  const mx=Math.max(1,...ms.map(o=>o.liq));
+  $('bars').innerHTML=ms.map((o,i)=>`<div class="br"><span>${esc(mName(i,'short'))}</span><span class="tr">${o.liq>0?`<i style="width:${o.liq/mx*100}%"></i>`:''}</span><span>${o.liq?yen(o.liq):'—'}</span></div>`).join('');
+  $('yBody').innerHTML=ms.map((o,i)=>`<tr><td>${esc(mName(i))}</td><td>${o.liq?esc(C.payDate(o.ym,S.payDia).toLocaleDateString(loc(),{day:'numeric',month:'numeric'})):''}</td><td>${yen(o.brutoT)}</td><td>${yen(o.desc)}</td><td>${yen(o.liq)}</td><td>${hm(o.tot)}</td><td>${hm(o.extra)}</td><td>${o.pagos}</td><td>${o.yuk}</td></tr>`).join('');
+  $('yFoot').innerHTML=`<tr><td>${esc(t('total'))}</td><td></td><td>${yen(sum('brutoT'))}</td><td>${yen(sum('desc'))}</td><td>${yen(sum('liq'))}</td><td>${hm(sum('tot'))}</td><td>${hm(sum('extra'))}</td><td>${sum('pagos')}</td><td>${sum('yuk')}</td></tr>`;
+  const adm=C.parseKey(S.admissao),now=new Date();
+  let mo=(now.getFullYear()-adm.getFullYear())*12+now.getMonth()-adm.getMonth();if(now.getDate()<adm.getDate())mo--;mo=Math.max(0,mo);
+  $('cAdm').textContent=fd(adm);$('cTempo').textContent=t('tempo',Math.floor(mo/12),mo%12);
+  const years=[...new Set([...Object.keys(D),...Object.keys(M)].map(x=>+x.slice(0,4)).concat([adm.getFullYear(),now.getFullYear()]))].sort();
+  let acc=0;
+  $('cBody').innerHTML=years.map(y=>{const a=yearData(y),s=f=>a.reduce((x,o)=>x+o[f],0);acc+=s('liq');
+    return `<tr><td>${y}</td><td>${yen(s('brutoT'))}</td><td>${yen(s('liq'))}</td><td>${hm(s('tot'))}</td><td>${esc(t('q_days',s('yuk')))}</td></tr>`}).join('');
+  $('cAcum').textContent=yen(acc);
+  $('cAllBox').hidden=EMPS.length<2;
+  if(EMPS.length>1){let all=0;for(const e of EMPS){const c=C.make(settingsOf(e.id),DD[e.id]||{},MM[e.id]||{});all+=yearData(vy,c).reduce((x,o)=>x+o.liq,0)}
+    $('cAll').textContent=yen(all);$('cAllL').textContent=t('c_all',vy)}
+}
+function falta(a,b){
+  let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();
+  if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}
+  const tot=Math.round((b-a)/864e5),p=[],sp=['ja','zh'].includes(lang)?'':' ';
+  if(m>=12){const y=Math.floor(m/12);p.push(y+sp+(y>1?t('u_ys'):t('u_y')));m%=12}
+  if(m)p.push(m+sp+(m>1?t('u_ms'):t('u_m')));if(d||!p.length)p.push(d+sp+(d===1?t('u_d'):t('u_ds')));
+  const and=t('and');const s=p.length>1?p.slice(0,-1).join(sp?', ':'')+(and?` ${and} `:'')+p[p.length-1]:p[0];
+  return s+' '+t('tot_days',tot);
+}
+function renderYukyu(){
+  const k=todayK(),y=calc.yukyu(k),hoje=C.parseKey(k),u=t('q_days','');
+  $('ySaldo').textContent=t('q_days',y.saldo);$('yConc').textContent=t('q_days',y.conc);$('yUsado').textContent=t('q_days',y.usado);
+  if(y.off){$('yukNext').innerHTML=`<div class="mute">${esc(t('y_offmsg'))}</div>`;$('yAlert').textContent='';$('lotsWrap').hidden=true;return}
+  const nx=y.lots.find(l=>l.st==='futuro'),vig=y.lots.filter(l=>l.st==='vigente');
+  $('yukNext').innerHTML=nx?`<h3 style="margin:0 0 6px">${esc(vig.length?t('y_next'):t('y_first'))}</h3>
+    <div style="font-family:var(--disp);font-size:30px;font-weight:700;line-height:1.15;color:var(--cy);text-shadow:0 0 20px rgba(46,230,255,.35)">${esc(t('y_falta',falta(hoje,nx.g)))}</div>
+    <div class="mute" style="margin-top:6px">${esc(t('y_gain',fd(nx.g),nx.dias,nx.n))}</div>`:'';
+  const a=y.atual;
+  $('yAlert').innerHTML=a?(a.used1y>=5?esc(t('y_ok')):`<span class="neg">${esc(t('y_warn',5-a.used1y,fd(a.y1)))}</span>`):'';
+  if(y.semSaldo)$('yAlert').innerHTML+=` <span class="neg">${esc(t('y_nosaldo',y.semSaldo))}</span>`;
+  $('lotsWrap').hidden=!vig.length;
+  $('lots').innerHTML=vig.map(l=>`<tr><td>${esc(t('lot',l.n))}</td><td>${fd(l.g)}</td><td>${l.dias}</td><td>${l.used}</td><td>${l.rest}</td><td>${fd(l.e)}</td><td class="pos">${esc(t('vigente'))}</td></tr>`).join('');
+}
+const FS=[['iniDia','time'],['iniNoite','time'],['base'],['pExtra'],['pNoite'],['pSab'],['pDom'],['jornada','h'],['yukyuH'],['intCurto'],['intExtra'],['admissao','date'],['payDia']];
+const FD=[['principal','check'],['temShakai','check'],['temKoyo','check'],['kaigo','check'],['refeicao'],['transp'],['rKenko'],['rKodomo'],['rKaigo'],['rNenkin'],['rKoyo'],['dep']];
+function field([k,ty]){
+  if(S.arubaito&&['iniDia','iniNoite','pSab','pDom'].includes(k))return '';
+  const l=esc(t('f_'+k));
+  if(ty==='check')return `<label class="chk"><input type="checkbox" id="s_${k}" ${S[k]!==false?'checked':''}>${l}</label>`;
+  const v=ty==='h'?S[k]/60:S[k];
+  return `<label>${l}<input id="s_${k}" type="${ty==='date'||ty==='time'?ty:'number'}" step="any" inputmode="decimal" value="${esc(v)}"></label>`;
+}
+function renderAjustes(){
+  const fe=document.activeElement;if(fe&&/INPUT|SELECT/.test(fe.tagName)&&$('v-ajustes').contains(fe))return;
+  $('empName').value=curEmp()?.nome||'';$('logoPrev').innerHTML=logoHTML(curEmp(),64);$('logoRm').hidden=!curEmp()?.logo;$('empAru').checked=!!S.arubaito;
+  $('empYk').innerHTML=[['normal',t('yk_normal')],...['4','3','2','1'].map(n=>[n,t('yk_n',n)]),['off',t('yk_off')]].map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');$('empYk').value=S.yukyuTipo||'normal';$('empDel').hidden=EMPS.length<2;
+  drawCal();
+  $('escBox').hidden=!!S.arubaito;
+  const escOpts=['5x2','4x2','nenhum'];
+  $('escTipo').innerHTML=escOpts.map(x=>`<option value="${x}">${esc(t('esc_'+x))}</option>`).join('');
+  const escL=[{desde:'',tipo:S.escala||'5x2'},...(S.escalas||[]).slice().sort((a,b)=>a.desde<b.desde?-1:1)];
+  $('escBody').innerHTML=escL.map((e,i)=>`<tr><td>${e.desde?esc(fd(C.parseKey(e.desde))):'—'}</td><td style="white-space:normal;text-align:start">${esc(t('esc_'+e.tipo))}</td><td>${i?`<button data-esc="${esc(e.desde)}" style="min-height:36px">${esc(t('remove'))}</button>`:''}</td></tr>`).join('');
+  document.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{S.escalas=(S.escalas||[]).filter(e=>e.desde!==b.dataset.esc);saveSettings()});
+  if(!$('escDesde').value)$('escDesde').value=todayK();$('escTipo').value=calc.escalaFor(todayK());
+  $('fSal').innerHTML=FS.map(field).join('');$('fDesc').innerHTML=FD.map(field).join('');
+  const fx=(S.faixas||[]).slice().sort((a,b)=>a.desde<b.desde?-1:1);
+  $('fxBody').innerHTML=fx.map(f=>`<tr><td>${esc(ymLabel(f.desde))}</td><td>${yen(f.v)}</td><td><button data-fx="${esc(f.desde)}" style="min-height:36px">${esc(t('remove'))}</button></td></tr>`).join('');
+  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{S.faixas=S.faixas.filter(f=>f.desde!==b.dataset.fx);saveSettings()});
+  if(!$('fxVal').options.length)$('fxVal').innerHTML=C.FAIXAS.map(f=>`<option value="${f[1]}">${yen(f[1])}</option>`).join('');
+  const cf=calc.faixaFor(todayK().slice(0,7));if(cf)$('fxVal').value=String(cf);
+  if(!$('fxDesde').value)$('fxDesde').value=todayK().slice(0,7);
+  if(!$('tjY').value)$('tjY').value=new Date().getMonth()>=8?new Date().getFullYear()+1:new Date().getFullYear();
+  const jm=(S.jumin||[]).slice().sort((a,b)=>a.ano-b.ano);
+  $('jmBody').innerHTML=jm.length?jm.map(e=>{const p=Math.floor(e.total/12/100)*100;return `<tr><td>${esc(t('jm_period',e.ano,+e.ano+1))}</td><td>${yen(e.total)}</td><td>${yen(e.total-p*11)}</td><td>${yen(p)}</td><td><button data-jm="${esc(e.ano)}" style="min-height:36px">${esc(t('remove'))}</button></td></tr>`}).join(''):`<tr><td colspan="5" class="mute">${esc(t('jm_none'))}</td></tr>`;
+  document.querySelectorAll('[data-jm]').forEach(b=>b.onclick=()=>{S.jumin=(S.jumin||[]).filter(e=>String(e.ano)!==b.dataset.jm);saveSettings()});
+  if(!$('jmAno').value)$('jmAno').value=new Date().getMonth()>=5?new Date().getFullYear()+1:new Date().getFullYear();
+  $('tjAuto').checked=S.autoTeiji!==false;
+  const fiN=calc.faixaInfo(todayK().slice(0,7));$('tjStatus').textContent=fiN.auto?t('tj_auto_on',fiN.Y,yen(fiN.v)):'';
+  renderTeiji();
+  $('where').textContent=store?.kind==='cloud'?t('where_cloud'):t('where_local');
+}
+function renderTeiji(){
+  const Y=+$('tjY').value;if(!Y)return;
+  const tj=calc.teiji(Y,todayK(),nowHM()),atual=calc.faixaFor(`${Y}-08`),novo=tj.faixa;
+  const dsc=v=>Math.round(v*S.rKenko/100)+Math.round(v*S.rKodomo/100)+(S.kaigo?Math.round(v*S.rKaigo/100):0)+Math.round(Math.min(650000,Math.max(88000,v))*S.rNenkin/100);
+  const pm=ym=>{const[y,m]=ym.split('-').map(Number);return ymLabel(`${m===12?y+1:y}-${pad(m%12+1)}`)};
+  $('tj').innerHTML=`<div class="box">${tj.ms.map(x=>line(`${esc(t('tj_line',pm(x.ym),ymLabel(x.ym)))}<small>${esc(t('tj_days',x.dias))} · ${esc(x.ok?t('tj_valid'):t('tj_inv'))}</small>`,yen(x.v))).join('')}
+    ${line(t('tj_avg'),yen(tj.media))}${line(t('tj_new'),novo?yen(novo):'—')}
+    ${line(t('tj_month',Y),novo?yen(dsc(novo)):'—','big')}
+    ${novo&&atual?line(t('tj_diff',yen(atual)),`<span class="${dsc(novo)-dsc(atual)>0?'neg':'pos'}">${(dsc(novo)-dsc(atual)>0?'+':'')+yen(dsc(novo)-dsc(atual))}</span>`):''}
+    ${novo&&novo!==atual&&S.autoTeiji===false?`<div class="acts"><button class="pri" id="tjApply">${esc(t('tj_use',yen(novo),Y))}</button></div>`:''}</div>`;
+  const ap=$('tjApply');if(ap)ap.onclick=()=>{S.faixas=[...(S.faixas||[]).filter(f=>f.desde!==`${Y}-09`),{desde:`${Y}-09`,v:novo}];saveSettings()};
+}
+$('tjY').oninput=renderTeiji;
+$('escAdd').onclick=()=>{const d=$('escDesde').value,tp=$('escTipo').value;if(!d)return;S.escalas=[...(S.escalas||[]).filter(e=>e.desde!==d),{desde:d,tipo:tp}];saveSettings()};
+$('tjAuto').onchange=e=>{S.autoTeiji=e.target.checked;e.target.blur();saveSettings();renderAjustes()};
+function tjAlertHTML(){
+  if(S.temShakai===false||!loaded)return '';
+  const n=new Date(),m=n.getMonth()+1,Y=n.getFullYear();
+  if(m!==9&&m!==10)return '';
+  if(+S.tjOk===Y)return '';
+  const novo=calc.faixaFor(`${Y}-09`),antes=calc.faixaFor(`${Y}-08`);
+  const p=novo&&antes&&novo!==antes?t('al_p',yen(novo),yen(antes)):t('al_p0');
+  return `<h3>${esc(t('al_h'))}</h3><div>${esc(p)}</div><div class="acts"><a href="#ajustes"><button>${esc(t('al_check'))}</button></a><button class="pri" data-tjok="${Y}">${esc(t('al_ok'))}</button></div>`;
+}
+function jmAlertHTML(){
+  if(!loaded||S.principal===false)return '';
+  const n=new Date(),m=n.getMonth()+1,Y=n.getFullYear();
+  if(m<5||m>7)return '';
+  if((S.jumin||[]).some(e=>+e.ano===Y)||(S.jmSkip||[]).includes(Y))return '';
+  return `<h3>${esc(t('jal_h'))}</h3><div>${esc(t('jal_p',Y,Y+1))}</div>
+    <div class="acts"><input type="number" inputmode="numeric" data-jmv="${Y}" placeholder="${esc(t('jm_val'))}" style="width:11em"><button class="pri" data-jmadd="${Y}">${esc(t('add'))}</button><button data-jmskip="${Y}">${esc(t('jal_none'))}</button></div>`;
+}
+function drawJmAlert(id){
+  if(document.activeElement?.dataset?.jmv)return;
+  const x=jmAlertHTML();$(id).hidden=!x;$(id).innerHTML=x;
+  $(id).querySelectorAll('[data-jmadd]').forEach(b=>b.onclick=()=>{const Y=+b.dataset.jmadd,v=Math.round(+$(id).querySelector('[data-jmv]').value);
+    if(!(v>0))return;S.jumin=[...(S.jumin||[]).filter(e=>+e.ano!==Y),{ano:Y,total:v}];saveSettings();flash(t('jal_ok',Y,yen(v)))});
+  $(id).querySelectorAll('[data-jmskip]').forEach(b=>b.onclick=()=>{S.jmSkip=[...(S.jmSkip||[]),+b.dataset.jmskip];saveSettings()});
+}
+function drawTjAlert(id){const x=tjAlertHTML();$(id).hidden=!x;$(id).innerHTML=x;
+  $(id).querySelectorAll('[data-tjok]').forEach(b=>b.onclick=()=>{S.tjOk=+b.dataset.tjok;saveSettings()})}
+const CALF=['bruto','kenko','kodomo','kaigo','nenkin','koyo'];
+function drawCal(){
+  if($('calF').dataset.l===lang)return;$('calF').dataset.l=lang;
+  $('calF').innerHTML=`<label>${esc(t('cal_mes'))}<input type="month" id="cal_mes" value="${todayK().slice(0,7)}"></label>`+
+    CALF.map(k=>`<label>${esc(t('cal_'+k))}<input type="number" inputmode="numeric" id="cal_${k}" placeholder="¥"></label>`).join('');
+}
+let calOut=null;
+$('calBtn').onclick=()=>{
+  const v={};for(const k of CALF){const x=$('cal_'+k).value;v[k]=x===''?0:+x}
+  if(!(v.bruto>0)||!(v.nenkin>0||v.kenko>0)){$('calRes').innerHTML=`<span class="neg">${esc(t('cal_err'))}</span>`;return}
+  const bands=C.FAIXAS.map(f=>f[1]);
+  const near=x=>bands.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+  let f;
+  if(v.nenkin>0&&v.nenkin<59475){f=bands.find(b=>Math.min(650000,Math.max(88000,b))*0.0915===v.nenkin||Math.round(Math.min(650000,Math.max(88000,b))*0.0915)===v.nenkin)||near(v.nenkin/0.0915)}
+  else f=near(v.kenko/0.05);
+  const r3=x=>Math.round(x*1000)/1000;
+  const pb=Math.min(650000,Math.max(88000,f));
+  calOut={f,mes:$('cal_mes').value||todayK().slice(0,7),rKenko:v.kenko?r3(v.kenko/f*100):S.rKenko,rKodomo:r3(v.kodomo/f*100),rKaigo:v.kaigo?r3(v.kaigo/f*100):S.rKaigo,kaigo:v.kaigo>0,
+    rNenkin:v.nenkin?r3(v.nenkin/pb*100):S.rNenkin,rKoyo:v.koyo?Math.round(v.koyo/v.bruto*10000)/100:S.rKoyo,temShakai:v.kenko>0||v.nenkin>0,temKoyo:v.koyo>0};
+  const o=calOut,pc=x=>x.toLocaleString(loc(),{maximumFractionDigits:3})+'%';
+  $('calRes').innerHTML=`<h3 style="margin:0 0 6px">${esc(t('cal_res'))}</h3>`+line(t('d_faixa'),yen(o.f))+line(t('d_kenko'),pc(o.rKenko))+line(t('d_kodomo'),pc(o.rKodomo))+
+    line(t('d_kaigo'),o.kaigo?pc(o.rKaigo):t('off'))+line(t('d_nenkin'),pc(o.rNenkin))+line(t('d_koyo'),o.temKoyo?pc(o.rKoyo):t('off'))+
+    `<div class="acts"><button class="pri" id="calApply">${esc(t('cal_apply'))}</button></div>`;
+  $('calApply').onclick=()=>{
+    const {f,mes,...r}=calOut;Object.assign(S,r);
+    S.faixas=[...(S.faixas||[]).filter(x=>x.desde!==mes),{desde:mes,v:f}];
+    saveSettings();$('calRes').innerHTML=`<span class="pos">${esc(t('cal_done'))}</span>`;renderAjustes();
+  };
+};
+$('jmAdd').onclick=()=>{const ano=+$('jmAno').value,total=Math.round(+$('jmVal').value);if(!ano||!(total>0))return;
+  S.jumin=[...(S.jumin||[]).filter(e=>+e.ano!==ano),{ano,total}];$('jmVal').value='';saveSettings()};
+$('fxAdd').onclick=()=>{const d=$('fxDesde').value,v=+$('fxVal').value;if(!d||!v)return;S.faixas=[...(S.faixas||[]).filter(f=>f.desde!==d),{desde:d,v}];saveSettings()};
+$('saveS').onclick=()=>{
+  for(const[k,ty]of[...FS,...FD]){const e=$('s_'+k);if(!e)continue;
+    if(ty==='check')S[k]=e.checked;else if(ty==='date'||ty==='time'){if(e.value)S[k]=e.value}else if(e.value!==''){S[k]=ty==='h'?Math.round(+e.value*60):+e.value}}
+  document.activeElement?.blur();saveSettings();renderAjustes();
+};
+
+/* ---------- editor ---------- */
+let eK=null,eT='';
+function drawSeg(){$('eTurno').innerHTML=turnos().map(x=>`<button aria-pressed="${x===eT}" data-x="${x}">${esc(tn(x))}</button>`).join('');
+  document.querySelectorAll('#eTurno button').forEach(b=>b.onclick=()=>{eT=b.dataset.x;drawSeg();ePrev()});
+  $('eTimes').hidden=!(eT==='DIA'||eT==='NOITE')}
+function draft(){const w=eT==='DIA'||eT==='NOITE';return{turno:eT,hayade:w&&$('eHay').checked||undefined,ini:w&&$('eIni').value||undefined,fim:w&&$('eFim').value||undefined,
+  int:w&&$('eInt').value!==''?+$('eInt').value:undefined,obs:$('eObs').value.trim()||undefined}}
+function ePrev(){const o=draft();const r=C.make(S,{...D,[eK]:{kind:'day',date:eK,...o}},M).day(eK,null);$('ePrev').textContent=prevText(r,o)}
+function openEditor(k){
+  if(!loaded)return;eK=k;const d=D[k]||{},dt=C.parseKey(k);
+  eT=d.turno||(S.arubaito||dt.getDay()%6!==0?'DIA':'FOLGA');
+  $('eTitle').textContent=cap(dt.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
+  $('eIni').value=d.ini||(S.arubaito?'':stdIni(eT));$('eFim').value=d.fim||'';$('eInt').value=d.int??'';$('eObs').value=d.obs||'';$('eHay').checked=!!d.hayade;
+  $('eHayL').hidden=!!S.arubaito;drawSeg();ePrev();$('ov').hidden=false;$('eSave').focus();
+}
+const closeE=()=>{$('ov').hidden=true};
+for(const id of['eIni','eFim','eInt','eHay'])$(id).addEventListener('input',ePrev);
+$('eCancel').onclick=closeE;$('ov').onclick=e=>{if(e.target.id==='ov')closeE()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeE()});
+$('eSave').onclick=()=>{const o=draft();closeE();saveDay(eK,o)};
+$('eDel').onclick=()=>{closeE();saveDay(eK,null)};
+
+/* fora da Claude (site próprio): baixar arquivo direto pelo navegador */
+const getDL=async()=>{if(window.claude)return await window.claude.use('downloads');
+  return {save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}};
+/* ---------- backup ---------- */
+function allDocs(){
+  const out={meta:{kind:'meta',emps:EMPS,lang}};
+  const ids=new Set([...Object.keys(DD),...Object.keys(MM),...Object.keys(SS),...EMPS.map(e=>e.id)]);
+  for(const e of ids){const p=pre(e);
+    for(const [k,v] of Object.entries(DD[e]||{}))out[p+'d-'+k]=v;
+    for(const [k,v] of Object.entries(MM[e]||{}))out[p+'m-'+k]=v;
+    out[p+'settings']={...settingsOf(e),kind:'settings',...(e==='c1'?{}:{emp:e})};}
+  return out;
+}
+const bkText=()=>JSON.stringify({app:'ponto-salario',v:1,exported:new Date().toISOString(),docs:allDocs()});
+const bkMsg=(x,cls='')=>{$('bkMsg').className=cls;$('bkMsg').textContent=x};
+$('bkDl').onclick=async()=>{
+  const dl=await getDL();
+  if(!dl){bkMsg(t('dl_na'));return}
+  try{await dl.save({filename:`ponto-backup-${todayK()}.json`,data:bkText()});bkMsg(t('dl_ok'),'pos')}catch(e){bkMsg(t('dl_cancel'))}
+};
+$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(bkText());bkMsg(t('bk_copied'),'pos')}catch(e){$('bkPaste').value=bkText();$('bkPaste').select();bkMsg(t('copy_fail'))}};
+let bkPend=null,bkArm=0;
+function bkParse(txt){
+  try{txt=String(txt||'').replace(/^\uFEFF/,'').replace(/[\u200B-\u200D\u2060]/g,'');const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw 0;txt=txt.slice(a,b+1).replace(/[\u201C\u201D]/g,'"');const o=JSON.parse(txt);if(!o||o.app!=='ponto-salario'||typeof o.docs!=='object')throw 0;
+    const docs={};for(const[id,v]of Object.entries(o.docs)){if(!/^[\w~-]{1,80}$/.test(id)||!v||typeof v!=='object'||!['day','month','settings','meta'].includes(v.kind))continue;docs[id]=v}
+    return docs}catch(e){return null}
+}
+function bkStage(txt,file){
+  const docs=bkParse(txt);
+  if(!docs){bkPend=null;$('bkGo').hidden=true;bkMsg(file?t('bk_err2',file.name,file.size):t('bk_err'),'neg');return}
+  bkPend=docs;
+  const nE=(docs.meta?.emps||[{}]).length,nD=Object.values(docs).filter(v=>v.kind==='day').length;
+  bkMsg(t('bk_conf2',nE,nD));$('bkGo').hidden=false;
+}
+async function bkApply(){
+  if(!bkPend)return;const docs=bkPend;bkPend=null;$('bkGo').hidden=true;let n=0;
+  for(const[id,v]of Object.entries(docs)){try{await store.save(id,v);n++}catch(e){}}
+  if(store.kind==='local'){const K=LS+'ponto-salario-v1';let all={};try{all=JSON.parse(localStorage.getItem(K))||{}}catch(e){}apply(Object.values(all))}
+  rK=null;fillEmpSel();applyI18n();render();bkMsg(t('bk_ok',n),'pos');$('bkPaste').value='';
+}
+$('bkFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>bkStage(rd.result,f);rd.onerror=()=>bkMsg(t('bk_err2',f.name,f.size),'neg');rd.readAsText(f);e.target.value='';e.target.blur()};
+$('bkGo').onclick=bkApply;
+$('bkPaste').addEventListener('input',e=>{const v=e.target.value.trim();if(v.startsWith('{'))bkStage(v)});
+
+
+/* ---------- exportar ---------- */
+function csv(){
+  const o=calc.month(vm,todayK(),null),rows=[t('c_head').split(';')];
+  o.days.forEach(r=>{const d=C.parseKey(r.k);rows.push([fd(d),wdS(d),r.turno?tn(r.turno):'',r.ini,r.fim,r.ini&&r.fim?r.int:'',hm(r.total),hm(r.normal),hm(r.extra),hm(r.noite),Math.round(r.pay),r.obs])});
+  rows.push([]);
+  [[t('l_bruto'),o.bruto],[t('l_ref'),o.ref],[t('l_transp'),o.transp],[t('l_bonus'),o.bonus],[t('l_bruT'),o.brutoT],[t('d_kenko'),o.kenko],[t('d_kodomo'),o.kodomo],[t('d_kaigo'),o.kaigo],[t('d_nenkin'),o.nenkin],[t('d_koyo'),o.koyo],[t('d_ir'),o.ir],[t('d_jumin'),o.jumin],[t('d_outros'),o.outros],[t('d_adiant'),o.adiant],[t('d_total'),o.desc],[t('l_liq'),o.liq]].forEach(x=>rows.push(x));
+  return rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\n');
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());flash(t('copied'))}catch(e){flash(t('copy_fail'))}};
+$('csv').onclick=async()=>{
+  const dl=await getDL();
+  if(!dl){flash(t('dl_na'));return}
+  const nm=(EMPS.find(e=>e.id===cur)?.nome||'ponto').replace(/[^\w-]+/g,'_');
+  try{await dl.save({filename:`${nm}-${vm}.csv`,data:'\ufeff'+csv()});flash(t('dl_ok'))}catch(e){flash(t('dl_cancel'))}
+};
+
+function renderAjuda(){
+  const sec=(L[lang]&&L[lang].help)||L.pt.help;
+  $('helpBody').innerHTML=sec.map(([ti,items])=>`<div class="box"><h3>${esc(ti)}</h3><ol>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+}
+/* ---------- navegação ---------- */
+const VIEWS=['hoje','mes','ano','yukyu','ajustes','ajuda'];
+let view='hoje';
+function route(){view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
+  VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));
+  render();}
+function render(){
+  renderHoje();if(!loaded)return;
+  $('sync').textContent=store.kind==='cloud'?'● '+t('sync_cloud'):'○ '+t('sync_local');
+  if(view==='ajuda')renderAjuda();
+  if(view==='mes')renderMes();else if(view==='ano')renderAno();else if(view==='yukyu')renderYukyu();else if(view==='ajustes')renderAjustes();
+}
+const shiftM=n=>{const[y,m]=vm.split('-').map(Number),d=new Date(y,m-1+n,1);vm=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;renderMes()};
+$('mPrev').onclick=()=>shiftM(-1);$('mNext').onclick=()=>shiftM(1);
+$('yPrev').onclick=()=>{vy--;renderAno()};$('yNextBtn').onclick=()=>{vy++;renderAno()};
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(()=>{const n=new Date();$('clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())},1000);
+setInterval(()=>{if(document.activeElement?.tagName!=='INPUT'&&$('ov').hidden)render()},30000);
+try{if(CLEAN&&!localStorage.getItem(LS+'help-seen')&&!location.hash){localStorage.setItem(LS+'help-seen','1');location.hash='#ajuda'}}catch(e){}
+applyI18n();fillEmpSel();route();$('status').textContent=t('loading');
+(async()=>{
+  try{store=await cloud()}catch(e){store=null}
+  if(!store)store=local();
+  applyI18n();fillEmpSel();loaded=true;render();
+})();
+}
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body>
+</html>
