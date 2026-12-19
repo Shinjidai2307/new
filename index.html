@@ -625,6 +625,7 @@ function renderHoje(){
   $('mTot').textContent=hm(o.tot);$('mExt').textContent=hm(o.extra);$('mBru').textContent=yen(o.brutoT);$('mLiq').textContent=yen(o.liq);
 }
 const pctL=(v,o)=>o.brutoT>0&&v?`<small>${esc(t('pct_bruto',(v/o.brutoT*100).toLocaleString(loc(),{maximumFractionDigits:2})+'%'))}</small>`:'';
+const pctN=x=>(Math.round(x*1000)/10).toLocaleString(loc())+'%';
 const line=(a,b,cls='')=>`<div class="ln ${cls}"><span>${a}</span><span>${b}</span></div>`;
 const inLine=(lbl,id,val,ph,sub,pc='')=>`<div class="ln"><span>${lbl}${sub?`<small>${sub}</small>`:''}</span><span><input id="${id}" type="number" inputmode="numeric" value="${esc(val)}" placeholder="${esc(ph??'0')}">${pc}</span></div>`;
 function renderMes(){
@@ -657,7 +658,7 @@ function renderMes(){
     for(const[id,f]of[['fBonus','bonus'],['fIr','ir'],['fJumin','jumin'],['fOutros','outros'],['fAdiant','adiant']])
       $(id).onchange=e=>saveMonth(vm,{[f]:e.target.value===''?null:+e.target.value});
   }
-  $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+(o.faltas?line(t('q_falta'),o.faltas):'')+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
+  $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+(o.faltas?line(t('q_falta'),o.faltas):'')+(o.pagos+o.faltas?line(`<b>${t('q_rate')}</b>`,`<b class="${(o.pagos/(o.pagos+o.faltas))<.8?'neg':'pos'}">${pctN(o.pagos/(o.pagos+o.faltas))}</b>`):'')+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
     (S.arubaito?'':line(t('q_cedo',hm(S.jornada)),o.cedo))+line(t('q_hours'),hm(o.tot))+line(t('q_ext'),hm(o.extra))+line(t('q_night'),hm(o.noite));
 }
 function yearData(y,c=calc){const k=todayK(),n=nowHM();return Array.from({length:12},(_,i)=>c.month(`${y}-${pad(i+1)}`,k,n))}
@@ -701,6 +702,10 @@ function renderYukyu(){
   const a=y.atual;
   $('yAlert').innerHTML=a?(a.used1y>=5?esc(t('y_ok')):`<span class="neg">${esc(t('y_warn',5-a.used1y,fd(a.y1)))}</span>`):'';
   if(y.semSaldo)$('yAlert').innerHTML+=` <span class="neg">${esc(t('y_nosaldo',y.semSaldo))}</span>`;
+  {const lastG=y.lots.filter(l=>l.g<=hoje).pop(),from=lastG?lastG.g:C.parseKey(S.admissao);
+   let w=0,f=0;for(const[k,d]of Object.entries(D)){const dd=C.parseKey(k);if(dd<from||dd>hoje)continue;
+     if(d.turno==='FALTA')f++;else if(d.turno==='YUKYU'||((d.turno==='DIA'||d.turno==='NOITE'||!d.turno)&&d.ini))w++;}
+   if(w+f){const r=w/(w+f);$('yAlert').innerHTML+=`<div class="box" style="margin-top:12px"><b>${esc(t('y_rate',fd(from),(Math.round(r*1000)/10).toLocaleString(loc()),f))}</b><div class="${r<.8?'neg':'pos'}" style="margin-top:4px">${esc(r<.8?t('y_rate_low'):t('y_rate_ok'))}</div></div>`}}
   $('lotsWrap').hidden=!vig.length;
   $('lots').innerHTML=vig.map(l=>`<tr><td>${esc(t('lot',l.n))}</td><td>${fd(l.g)}</td><td>${l.dias}</td><td>${l.used}</td><td>${l.rest}</td><td>${fd(l.e)}</td><td class="pos">${esc(t('vigente'))}</td></tr>`).join('');
 }
