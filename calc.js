@@ -14,7 +14,7 @@
     jornada: 480, yukyuH: 8, intCurto: 50, intExtra: 60,
     transp: 135, refeicao: 120,
     rKenko: 4.965, rKodomo: 0.115, rKaigo: 0.81, rNenkin: 9.15, rKoyo: 0.5,
-    kaigo: true, dep: 0, payDia: 20, escala: '5x2', autoTeiji: true, arubaito: false, yukyuTipo: 'normal', principal: true, temShakai: true, temKoyo: true,
+    kaigo: true, dep: 0, arred: 5, payDia: 20, escala: '5x2', autoTeiji: true, arubaito: false, yukyuTipo: 'normal', principal: true, temShakai: true, temKoyo: true,
     admissao: '2026-11-03',
     faixas: [{ desde: '2026-11', v: 320000 }],
     jumin: []
@@ -135,11 +135,16 @@
       const d = D[k] || {}, t = d.turno || '', b = S.base;
       const r = { k, turno: t, total: 0, normal: 0, extra: 0, noite: 0, fds: 0, pay: 0, int: 0, work: false, yuk: false, cedo: false, open: false, ini: d.ini || '', fim: d.fim || '', obs: d.obs || '' };
       if (t === 'YUKYU') { r.yuk = true; r.pay = b * S.yukyuH; return r; }
+      if (t === 'FALTA') { r.falta = true; return r; }
       if (t === 'FOLGA' || t === 'FERIADO' || !d.ini) return r;
       let fim = d.fim;
       if (!fim) { r.open = true; if (!nowHM) return r; fim = nowHM; }
-      const s = toMin(d.ini);
-      let span = toMin(fim) - s; if (span < 0) span += 1440;
+      /* arredondamento da empresa: entrada para cima, saída para baixo */
+      const U = Math.max(1, Math.min(60, +S.arred || 5));
+      const s = Math.ceil(toMin(d.ini) / U) * U;
+      const e = Math.floor(toMin(fim) / U) * U;
+      let span = e - s; if (span < 0) span += 1440; if (span >= 1440) span -= 1440;
+      r.iniC = pad(Math.floor(s / 60) % 24) + ':' + pad(s % 60); r.fimC = pad(Math.floor(e / 60)) + ':' + pad(e % 60);
       if (!d.fim && span > 960) return r;
       const int = d.int != null && d.int !== '' ? +d.int : autoInt(span);
       const tot = Math.max(0, span - int);
@@ -161,7 +166,7 @@
 
     function month(ym, today, nowHM, semDesc) {
       const [y, m] = ym.split('-').map(Number), n = new Date(y, m, 0).getDate(), b = S.base;
-      const o = { ym, days: [], tot: 0, normal: 0, extra: 0, noite: 0, pNorm: 0, pExtra: 0, bruto: 0, work: 0, folga: 0, yuk: 0, cedo: 0, d8: 0, dPay: 0 };
+      const o = { ym, days: [], faltas: 0, tot: 0, normal: 0, extra: 0, noite: 0, pNorm: 0, pExtra: 0, bruto: 0, work: 0, folga: 0, yuk: 0, cedo: 0, d8: 0, dPay: 0 };
       for (let i = 1; i <= n; i++) {
         const k = `${ym}-${pad(i)}`, r = day(k, k === today ? nowHM : null);
         o.days.push(r);
@@ -169,6 +174,7 @@
         o.pNorm += b * r.normal / 60; o.pExtra += b * (1 + S.pExtra / 100) * r.extra / 60; o.bruto += r.pay;
         if (r.work) o.work++; if (r.yuk) o.yuk++;
         if (r.turno === 'FOLGA' || r.turno === 'FERIADO') o.folga++;
+        if (r.falta) o.faltas++;
         if (r.cedo) o.cedo++; if (r.work && r.total >= S.jornada) o.d8++; if (r.pay > 0) o.dPay++;
       }
       o.bruto = Math.round(o.bruto); o.pNorm = Math.round(o.pNorm); o.pExtra = Math.round(o.pExtra);

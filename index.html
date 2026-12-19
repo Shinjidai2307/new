@@ -171,6 +171,7 @@ h3{font-size:18px;margin:28px 0 10px;color:var(--ink)}
 .tg.NOITE{color:#8fb6ff;border-color:rgba(120,160,255,.6);background:rgba(80,120,255,.1)}
 .tg.YUKYU{color:var(--gd);border-color:rgba(255,209,102,.6);background:rgba(255,209,102,.08)}
 .tg.FERIADO{color:var(--pk);border-color:rgba(255,77,125,.5)}
+.tg.FALTA{color:#ff9f43;border-color:rgba(255,159,67,.6);background:rgba(255,159,67,.08)}
 .hr{font-size:14px;color:var(--mute)}.hr b{color:var(--ink);font-weight:600}
 .am{text-align:end;font-size:15px;font-family:var(--disp);font-weight:600}
 .fc{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
@@ -380,9 +381,9 @@ const fd=d=>d.toLocaleDateString(loc());
 const ymLabel=ym=>{const[y,m]=ym.split('-').map(Number);return cap(new Date(y,m-1,1).toLocaleDateString(loc(),{month:'long',year:'numeric'}))};
 const mName=(i,f='long')=>cap(new Date(2026,i,1).toLocaleDateString(loc(),{month:f}));
 const wdS=d=>d.toLocaleDateString(loc(),{weekday:'short'}).replace('.','');
-const TURNOS=['DIA','NOITE','YUKYU','FOLGA','FERIADO'];
+const TURNOS=['DIA','NOITE','YUKYU','FOLGA','FALTA','FERIADO'];
 const tn=x=>x?(x==='DIA'&&S.arubaito?t('T_WORK'):t('T_'+x)):'—';
-const turnos=()=>(S.arubaito?['DIA','YUKYU','FOLGA','FERIADO']:TURNOS).filter(x=>x!=='YUKYU'||S.yukyuTipo!=='off'||Object.values(D).some(d=>d.turno==='YUKYU'));
+const turnos=()=>(S.arubaito?['DIA','YUKYU','FOLGA','FALTA','FERIADO']:TURNOS).filter(x=>x!=='YUKYU'||S.yukyuTipo!=='off'||Object.values(D).some(d=>d.turno==='YUKYU'));
 const clean=o=>JSON.parse(JSON.stringify(o));
 const addMin=(s,m)=>{const x=((C.toMin(s)+m)%1440+1440)%1440;return pad(Math.floor(x/60))+':'+pad(x%60)};
 
@@ -518,17 +519,18 @@ function openShift(){
   if(yd&&yd.ini&&!yd.fim&&(yd.turno==='NOITE'||S.arubaito))return yk;
   return null;
 }
+const UN=()=>Math.max(1,Math.min(60,+S.arred||5));
 const stdIni=x=>x==='NOITE'?(S.iniNoite||'20:30'):(S.iniDia||'08:30');
 $('pIn').onclick=()=>{
   if(!loaded||openShift())return;
   const k=todayK(),d=D[k]||{};
   const turno=S.arubaito?'DIA':d.turno==='DIA'||d.turno==='NOITE'?d.turno:(new Date().getHours()<15?'DIA':'NOITE');
-  const ini=S.arubaito?addMin('00:00',Math.ceil(C.toMin(nowHM())/5)*5):stdIni(turno);rDirty=false;
+  const ini=S.arubaito?addMin('00:00',Math.ceil(C.toMin(nowHM())/UN())*UN()):stdIni(turno);rDirty=false;
   saveDay(k,{...d,turno,ini,fim:undefined,int:undefined,hayade:undefined}).then(()=>{loadForm(k);$('rMsg').textContent=t('msg_in',tn(turno),ini)});
 };
 $('pOut').onclick=()=>{
   const open=openShift();if(!loaded||!open)return;
-  const now=nowHM(),fim=addMin('00:00',Math.floor(C.toMin(now)/5)*5);rDirty=false;
+  const now=nowHM(),fim=addMin('00:00',Math.floor(C.toMin(now)/UN())*UN());rDirty=false;
   saveDay(open,{...D[open],fim}).then(()=>{loadForm(open);$('rMsg').textContent=t('msg_out',fim,now)});
 };
 
@@ -548,6 +550,7 @@ function drawRT(){
   document.querySelectorAll('#rTurno button').forEach(b=>b.onclick=()=>{rT=b.dataset.x;rDirty=true;
     if((rT==='DIA'||rT==='NOITE')&&!rHay&&!S.arubaito)$('rIni').value=stdIni(rT);drawRT();rPrev()});
   $('rTimes').hidden=!(rT==='DIA'||rT==='NOITE');
+  for(const[id,k]of[['rM5','m5'],['rIM5','m5'],['rP5','p5'],['rIP5','p5']])$(id).textContent=t(k,UN());$('rFim').step=UN()*60;$('rIni').step=UN()*60;
   $('rHay').setAttribute('aria-pressed',rHay);$('rHayRow').hidden=!!S.arubaito;$('rIniAdj').hidden=!S.arubaito;
   $('rHayOpts').innerHTML=rHay?[30,60,90,120].map(m=>{const x=addMin(stdIni(rT),-m);return `<button data-h="${x}">${x} · ${esc(t('before',m<60?m+'m':Math.floor(m/60)+'h'+(m%60?m%60:'')))}</button>`}).join(''):'';
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('rIni').value=b.dataset.h;rDirty=true;rPrev()});
@@ -557,13 +560,13 @@ function drawRT(){
 function rDraft(){const w=rT==='DIA'||rT==='NOITE';return{turno:rT,ini:w&&$('rIni').value||undefined,fim:w&&$('rFim').value||undefined,
   int:w&&$('rInt').value!==''?+$('rInt').value:undefined,hayade:w&&rHay||undefined,obs:$('rObs').value.trim()||undefined}}
 $('rHay').onclick=()=>{rHay=!rHay;rDirty=true;$('rIni').value=rHay?addMin(stdIni(rT),-60):stdIni(rT);drawRT();rPrev()};
-const nudge=m=>{const f=$('rFim').value||(S.arubaito?nowHM():addMin(stdIni(rT),S.jornada+S.intCurto));$('rFim').value=addMin('00:00',Math.round((C.toMin(f)+m)/5)*5);rDirty=true;rPrev()};
-$('rM5').onclick=()=>nudge(-5);$('rP5').onclick=()=>nudge(5);
-const nudgeI=m=>{const f=$('rIni').value||nowHM();$('rIni').value=addMin('00:00',Math.round((C.toMin(f)+m)/5)*5);rDirty=true;rPrev()};
-$('rIM5').onclick=()=>nudgeI(-5);$('rIP5').onclick=()=>nudgeI(5);
+const nudge=m=>{const f=$('rFim').value||(S.arubaito?nowHM():addMin(stdIni(rT),S.jornada+S.intCurto));$('rFim').value=addMin('00:00',Math.round((C.toMin(f)+m)/UN())*UN());rDirty=true;rPrev()};
+$('rM5').onclick=()=>nudge(-UN());$('rP5').onclick=()=>nudge(UN());
+const nudgeI=m=>{const f=$('rIni').value||nowHM();$('rIni').value=addMin('00:00',Math.round((C.toMin(f)+m)/UN())*UN());rDirty=true;rPrev()};
+$('rIM5').onclick=()=>nudgeI(-UN());$('rIP5').onclick=()=>nudgeI(UN());
 function prevText(r,o){
   if(r.yuk)return t('prev_yuk',yen(r.pay));
-  if(r.total)return [t('prev_work',hm(r.total)),t('prev_ext',hm(r.extra)),r.noite?t('prev_night',hm(r.noite)):'',t('prev_int',r.int),yen(r.pay)].filter(Boolean).join(' · ');
+  if(r.total)return [(r.iniC&&(r.iniC!==o.ini||r.fimC!==o.fim))?t('prev_round',r.iniC,r.fimC):'',t('prev_work',hm(r.total)),t('prev_ext',hm(r.extra)),r.noite?t('prev_night',hm(r.noite)):'',t('prev_int',r.int),yen(r.pay)].filter(Boolean).join(' · ');
   return (o.turno==='DIA'||o.turno==='NOITE')?t('prev_fill'):'';
 }
 function rPrev(){
@@ -605,7 +608,7 @@ function renderHoje(){
   const open=openShift(),td=D[todayK()]||{};
   $('pIn').disabled=!!open||!!(td.ini&&td.fim);$('pOut').disabled=!open;
   $('status').textContent=open?t('st_working',D[open].ini,open!==todayK()?t('st_yest'):'',tn(D[open].turno)):
-    td.ini&&td.fim?t('st_today',td.ini,td.fim):S.arubaito?t('ar_hint'):t('st_hint',stdIni('DIA'),stdIni('NOITE'));
+    td.ini&&td.fim?t('st_today',td.ini,td.fim):S.arubaito?t('ar_hint',UN()):t('st_hint',stdIni('DIA'),stdIni('NOITE'),UN());
   drawTjAlert('tjAlert');drawJmAlert('jmAlert');
   $('setupBox').hidden=!(S.base>0)?false:true;
   const ms=missing();$('missBox').hidden=!ms.length;
@@ -654,7 +657,7 @@ function renderMes(){
     for(const[id,f]of[['fBonus','bonus'],['fIr','ir'],['fJumin','jumin'],['fOutros','outros'],['fAdiant','adiant']])
       $(id).onchange=e=>saveMonth(vm,{[f]:e.target.value===''?null:+e.target.value});
   }
-  $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
+  $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+(o.faltas?line(t('q_falta'),o.faltas):'')+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
     (S.arubaito?'':line(t('q_cedo',hm(S.jornada)),o.cedo))+line(t('q_hours'),hm(o.tot))+line(t('q_ext'),hm(o.extra))+line(t('q_night'),hm(o.noite));
 }
 function yearData(y,c=calc){const k=todayK(),n=nowHM();return Array.from({length:12},(_,i)=>c.month(`${y}-${pad(i+1)}`,k,n))}
@@ -701,7 +704,7 @@ function renderYukyu(){
   $('lotsWrap').hidden=!vig.length;
   $('lots').innerHTML=vig.map(l=>`<tr><td>${esc(t('lot',l.n))}</td><td>${fd(l.g)}</td><td>${l.dias}</td><td>${l.used}</td><td>${l.rest}</td><td>${fd(l.e)}</td><td class="pos">${esc(t('vigente'))}</td></tr>`).join('');
 }
-const FS=[['iniDia','time'],['iniNoite','time'],['base'],['pExtra'],['pNoite'],['pSab'],['pDom'],['jornada','h'],['yukyuH'],['intCurto'],['intExtra'],['admissao','date'],['payDia']];
+const FS=[['iniDia','time'],['iniNoite','time'],['base'],['pExtra'],['pNoite'],['pSab'],['pDom'],['jornada','h'],['yukyuH'],['intCurto'],['intExtra'],['admissao','date'],['payDia'],['arred']];
 const FD=[['principal','check'],['temShakai','check'],['temKoyo','check'],['kaigo','check'],['refeicao'],['transp'],['rKenko'],['rKodomo'],['rKaigo'],['rNenkin'],['rKoyo'],['dep']];
 function field([k,ty]){
   if(S.arubaito&&['iniDia','iniNoite','pSab','pDom'].includes(k))return '';
