@@ -44,9 +44,12 @@ input,select{min-height:46px;border:1px solid var(--line);border-radius:12px;pad
 <style>
 .bar{padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5;background:var(--barbg);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;padding-bottom:6px}
-.bar h1{font-size:18px;margin-inline-end:auto;display:flex;align-items:center;gap:8px}
+.bar h1{font-size:17px;margin-inline-end:auto;display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1::before{flex:none}
 .bar h1::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--cy);box-shadow:0 0 12px var(--cy)}
-.bar select{min-height:36px;font-size:14px;padding:0 8px;max-width:11em}
+.bar select{min-height:36px;font-size:14px;padding:0 8px;max-width:8.5em;flex:0 1 auto}
+#eyeBtn{min-height:36px;width:40px;padding:0;font-size:18px;display:grid;place-items:center}
+#eyeBtn[aria-pressed=true]{color:var(--gd);border-color:color-mix(in srgb,var(--gd) 60%,transparent)}
 #sync{font-size:12px;color:var(--mute);width:100%;order:9}
 nav{display:flex;gap:4px;overflow-x:auto;width:100%;order:10}
 nav a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px;white-space:nowrap;min-height:40px;display:flex;align-items:center;font-family:var(--disp);font-weight:600}
@@ -54,7 +57,7 @@ nav a[aria-current]{color:var(--cy);background:color-mix(in srgb,var(--cy) 10%,t
 </style>
 <div class="bar"><div class="wrap">
  <h1 data-t="app">Ponto e salário</h1>
- <span id="barLogo"></span><select id="empSel" aria-label="Empresa"></select>
+ <button id="eyeBtn" class="eye" aria-pressed="false"></button><span id="barLogo"></span><select id="empSel" aria-label="Empresa"></select>
  <nav><a href="#hoje" data-t="nav_hoje">Hoje</a><a href="#mes" data-t="nav_mes">Mês</a><a href="#ano" data-t="nav_ano">Ano</a><a href="#yukyu" data-t="nav_yukyu">Yukyu</a><a href="#ajustes" data-t="nav_aj">Ajustes</a><a href="#ajuda" data-t="help_nav">Ajuda</a></nav>
  <span id="sync"></span>
 </div></div>
@@ -96,8 +99,10 @@ input[type=number]{line-height:normal}
 .acts input[type=date],.acts input[type=month]{width:auto;flex:0 1 11em}
 .ends{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .ends button{font-size:14px;min-height:38px;font-variant-numeric:tabular-nums}
+button.flag[aria-pressed=true]{background:color-mix(in srgb,#ff9f43 22%,transparent);border-color:#ff9f43;color:#ffb46b;font-weight:600}
 #rHay[aria-pressed=true]{background:var(--gd);color:var(--onacc3);border-color:var(--gd);font-weight:600}
 #rPrev{margin:14px 0;font-size:15px;min-height:1.5em;color:var(--cy)}
+.manbtn{width:100%;margin-top:18px;min-height:52px;font-size:16px;font-weight:600;color:var(--cy);border-style:dashed;border-color:color-mix(in srgb,var(--cy) 45%,transparent);background:transparent}
 #rSave{width:100%;min-height:58px;font-family:var(--disp);font-size:20px;font-weight:700;border-radius:16px;background:color-mix(in srgb,var(--cy) 12%,transparent);border-color:color-mix(in srgb,var(--cy) 55%,transparent);color:var(--cy)}
 #rMsg{min-height:1.4em;margin-top:8px;font-size:15px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -119,6 +124,8 @@ h3{font-size:18px;margin:28px 0 10px;color:var(--ink)}
   <div class="pbtns"><button id="pIn" disabled data-t="btn_in">Entrada</button><button id="pOut" disabled data-t="btn_out">Saída</button></div>
   <div id="status"></div>
   <div class="form">
+   <button id="manBtn" class="manbtn" aria-expanded="false" data-t="man_open"></button>
+   <div id="manBox" hidden>
    <h2 data-t="h_check">Conferir ou registrar</h2>
    <div class="drow"><button class="chip" id="rOntem" data-t="b_yest">Ontem</button><button class="chip" id="rHoje" data-t="b_today">Hoje</button><input type="date" id="rDate" aria-label="Data"></div>
    <div class="seg" id="rTurno"></div>
@@ -129,11 +136,13 @@ h3{font-size:18px;margin:28px 0 10px;color:var(--ink)}
      <label><span data-t="f_int">Intervalo</span><input type="number" id="rInt" inputmode="numeric" data-tp="f_auto"></label>
     </div>
     <div class="ends" id="rEnds"></div>
-    <div class="ends" id="rHayRow" style="margin-top:14px"><button id="rHay" aria-pressed="false" data-t="hayade">Hayade</button><span id="rHayOpts" style="display:contents"></span></div>
+    <div class="ends" style="margin-top:14px"><button id="rAtr" class="flag" aria-pressed="false" data-t="f_atraso"></button><button id="rCed" class="flag" aria-pressed="false" data-t="f_cedo"></button></div>
+    <div class="ends" id="rHayRow" style="margin-top:8px"><button id="rHay" aria-pressed="false" data-t="hayade">Hayade</button><span id="rHayOpts" style="display:contents"></span></div>
    </div>
    <label style="margin-top:12px"><span data-t="f_obs">Observações</span><input id="rObs" maxlength="120" data-tp="f_opt"></label>
    <div id="rPrev" class="num"></div>
    <button id="rSave" data-t="save">Salvar</button>
+   </div>
    <div id="rMsg"></div>
   </div>
  </div></div></div>
@@ -253,6 +262,14 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
  <div class="box" id="yukNext" style="margin:16px 0"></div>
  <p id="yAlert" style="font-size:16px;margin:16px 0"></p>
  <div class="scroll" id="lotsWrap"><table><thead><tr><th data-t="th_lot"></th><th data-t="th_grant"></th><th data-t="th_dir"></th><th data-t="th_used"></th><th data-t="th_rest"></th><th data-t="th_exp"></th><th data-t="th_st"></th></tr></thead><tbody id="lots"></tbody></table></div>
+ <div class="box" id="yiBox" style="margin-top:16px">
+  <h3 style="margin-top:0" data-t="yi_h"></h3>
+  <p class="mute" style="font-size:14px;margin-top:0" data-t="yi_p"></p>
+  <div id="yiCalc" style="font-size:14px;margin-bottom:10px"></div>
+  <div class="fg"><label><span data-t="yi_days"></span><input type="number" id="yiDays" inputmode="numeric" min="0"></label><label><span data-t="yi_date"></span><input type="date" id="yiDate"></label></div>
+  <div class="acts"><button class="pri" id="yiSave" data-t="yi_save"></button><button id="yiRm" data-t="remove"></button></div>
+  <div id="yiCur" class="mute" style="font-size:14px;margin-top:8px"></div>
+ </div>
  <p class="mute" style="font-size:14px" data-t="y_rule"></p>
 </div></section>
 
@@ -373,6 +390,8 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
   <label><span data-t="f_fim"></span><input type="time" id="eFim"></label>
   <label><span data-t="e_int"></span><input type="number" id="eInt" inputmode="numeric" data-tp="e_auto"></label>
   <label class="chk" id="eHayL"><input type="checkbox" id="eHay"><span data-t="hayade"></span></label>
+  <label class="chk"><input type="checkbox" id="eAtr"><span data-t="f_atraso"></span></label>
+  <label class="chk"><input type="checkbox" id="eCed"><span data-t="f_cedo"></span></label>
  </div>
  <div class="fg" style="margin-top:12px"><label><span data-t="f_obs"></span><input id="eObs" maxlength="120"></label></div>
  <div id="ePrev" class="num"></div>
@@ -380,8 +399,8 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
 </div></div>
 
 <script>window.PONTO_CLEAN=true;window.PONTO_SITE=true</script>
-<script src="i18n.js?v=1797682661"></script>
-<script src="calc.js?v=1797682661"></script>
+<script src="i18n.js?v=1797811953"></script>
+<script src="calc.js?v=1797811953"></script>
 <script>
 {
 const C=window.Calc,L=window.I18N,$=i=>document.getElementById(i),pad=C.pad;
@@ -390,7 +409,8 @@ let lang=(()=>{try{return localStorage.getItem('ponto-lang')}catch(e){}})()||'pt
 const t=(k,...a)=>String((L[lang]&&L[lang][k])??L.pt[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
 const loc=()=>L[lang]._loc;
 const hm=m=>{m=Math.max(0,Math.round(m||0));return Math.floor(m/60)+':'+pad(m%60)};
-const yen=n=>(n<0?'-':'')+'¥'+Math.abs(Math.round(n||0)).toLocaleString(loc());
+let HIDE=(()=>{try{return localStorage.getItem('ponto-hide')==='1'}catch(e){return false}})();
+const yen=n=>HIDE?'¥ •••••':(n<0?'-':'')+'¥'+Math.abs(Math.round(n||0)).toLocaleString(loc());
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const todayK=()=>C.keyOf(new Date());
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -509,11 +529,17 @@ $('lkSize').onchange=e=>{LOOK.size=e.target.value;saveLook()};
 $('lkReset').onclick=()=>{LOOK={theme:'neon',accent:'',font:'futurista',size:'n'};saveLook()};
 applyLook();
 
+/* ---------- esconder valores ---------- */
+const EYE_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.3 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function drawEye(){const b=$('eyeBtn');b.innerHTML=HIDE?EYE_OFF:EYE_ON;b.setAttribute('aria-pressed',HIDE);b.setAttribute('aria-label',HIDE?t('hide_off'):t('hide_on'));b.title=b.getAttribute('aria-label')}
+$('eyeBtn').onclick=()=>{HIDE=!HIDE;try{localStorage.setItem('ponto-hide',HIDE?'1':'0')}catch(e){}drawEye();render()};
+
 /* ---------- idioma ---------- */
 function applyI18n(){
   document.documentElement.lang=loc();document.title=t('app');
-  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));if($('manBtn'))$('manBtn').textContent=$('manBox').hidden?t('man_open'):t('man_close');
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));drawEye();
   const opts=Object.keys(L).map(k=>`<option value="${k}">${esc(L[k]._name)}</option>`).join('');
   for(const id of['langSel','langSel2']){$(id).innerHTML=opts;$(id).value=lang}
 }
@@ -583,8 +609,9 @@ $('pIn').onclick=()=>{
   if(!loaded||openShift())return;
   const k=todayK(),d=D[k]||{};
   const turno=S.arubaito?'DIA':d.turno==='DIA'||d.turno==='NOITE'?d.turno:(new Date().getHours()<15?'DIA':'NOITE');
-  const ini=S.arubaito?addMin('00:00',Math.ceil(C.toMin(nowHM())/UN())*UN()):stdIni(turno);rDirty=false;
-  saveDay(k,{...d,turno,ini,fim:undefined,int:undefined,hayade:undefined}).then(()=>{loadForm(k);$('rMsg').textContent=t('msg_in',tn(turno),ini)});
+  const nm=C.toMin(nowHM()),late=!S.arubaito&&nm>C.toMin(stdIni(turno))&&nm<C.toMin(stdIni(turno))+360;
+  const ini=S.arubaito||late?addMin('00:00',Math.ceil(nm/UN())*UN()):stdIni(turno);rDirty=false;
+  saveDay(k,{...d,turno,ini,fim:undefined,int:undefined,hayade:undefined,atraso:late||undefined}).then(()=>{loadForm(k);$('rMsg').textContent=t('msg_in',tn(turno),ini)});
 };
 $('pOut').onclick=()=>{
   const open=openShift();if(!loaded||!open)return;
@@ -593,12 +620,12 @@ $('pOut').onclick=()=>{
 };
 
 /* ---------- registro manual ---------- */
-let rK=null,rT='DIA',rDirty=false,rHay=false;
+let rK=null,rT='DIA',rDirty=false,rHay=false,rAtr=false,rCed=false;
 function lastOf(k,f){const ks=Object.keys(D).filter(x=>x<k&&f(D[x])).sort();return ks.length?D[ks[ks.length-1]]:null}
 function loadForm(k){
   rK=k;rDirty=false;const d=D[k]||{},wd=C.parseKey(k).getDay();
   const lastW=lastOf(k,x=>(x.turno==='DIA'||x.turno==='NOITE')&&x.ini);
-  rT=d.turno||(S.arubaito?'DIA':wd%6===0?'FOLGA':(lastW?.turno||'DIA'));rHay=!!d.hayade&&!S.arubaito;
+  rT=d.turno||(S.arubaito?'DIA':wd%6===0?'FOLGA':(lastW?.turno||'DIA'));rHay=!!d.hayade&&!S.arubaito;rAtr=!!d.atraso;rCed=!!d.cedo;
   $('rDate').value=k;$('rIni').value=d.ini||(S.arubaito?(lastW?.ini||''):stdIni(rT));
   $('rFim').value=d.fim||'';$('rInt').value=d.int??'';$('rObs').value=d.obs||'';
   drawRT();rPrev();
@@ -608,18 +635,19 @@ function drawRT(){
   document.querySelectorAll('#rTurno button').forEach(b=>b.onclick=()=>{rT=b.dataset.x;rDirty=true;
     if((rT==='DIA'||rT==='NOITE')&&!rHay&&!S.arubaito)$('rIni').value=stdIni(rT);drawRT();rPrev()});
   $('rTimes').hidden=!(rT==='DIA'||rT==='NOITE');
-  $('rHay').setAttribute('aria-pressed',rHay);$('rHayRow').hidden=!!S.arubaito;
+  $('rHay').setAttribute('aria-pressed',rHay);$('rAtr').setAttribute('aria-pressed',rAtr);$('rCed').setAttribute('aria-pressed',rCed);$('rHayRow').hidden=!!S.arubaito;
   $('rHayOpts').innerHTML=rHay?[30,60,90,120].map(m=>{const x=addMin(stdIni(rT),-m);return `<button data-h="${x}">${x} · ${esc(t('before',m<60?m+'m':Math.floor(m/60)+'h'+(m%60?m%60:'')))}</button>`}).join(''):'';
   document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('rIni').value=b.dataset.h;rDirty=true;rPrev()});
   const y=new Date();y.setDate(y.getDate()-1);
   $('rHoje').setAttribute('aria-pressed',rK===todayK());$('rOntem').setAttribute('aria-pressed',rK===C.keyOf(y));
 }
 function rDraft(){const w=rT==='DIA'||rT==='NOITE';return{turno:rT,ini:w&&$('rIni').value||undefined,fim:w&&$('rFim').value||undefined,
-  int:w&&$('rInt').value!==''?+$('rInt').value:undefined,hayade:w&&rHay||undefined,obs:$('rObs').value.trim()||undefined}}
+  int:w&&$('rInt').value!==''?+$('rInt').value:undefined,hayade:w&&rHay||undefined,atraso:w&&rAtr||undefined,cedo:w&&rCed||undefined,obs:$('rObs').value.trim()||undefined}}
+$('rAtr').onclick=()=>{rAtr=!rAtr;rDirty=true;drawRT();rPrev()};$('rCed').onclick=()=>{rCed=!rCed;rDirty=true;drawRT();rPrev()};
 $('rHay').onclick=()=>{rHay=!rHay;rDirty=true;$('rIni').value=rHay?addMin(stdIni(rT),-60):stdIni(rT);drawRT();rPrev()};
 function prevText(r,o){
   if(r.yuk)return t('prev_yuk',yen(r.pay));
-  if(r.total)return [(r.iniC&&(r.iniC!==o.ini||r.fimC!==o.fim))?t('prev_round',r.iniC,r.fimC):'',t('prev_work',hm(r.total)),t('prev_ext',hm(r.extra)),r.noite?t('prev_night',hm(r.noite)):'',t('prev_int',r.int),yen(r.pay)].filter(Boolean).join(' · ');
+  if(r.total)return [(r.iniC&&(r.iniC!==o.ini||r.fimC!==o.fim))?t('prev_round',r.iniC,r.fimC):'',t('prev_work',hm(r.total)),t('prev_ext',hm(r.extra)),r.noite?t('prev_night',hm(r.noite)):'',t('prev_int',r.int),yen(r.pay),r.atraso?t('tag_atraso'):'',r.cedo?t('early'):''].filter(Boolean).join(' · ');
   return (o.turno==='DIA'||o.turno==='NOITE')?t('prev_fill'):'';
 }
 function rPrev(){
@@ -634,6 +662,8 @@ function rPrev(){
 }
 for(const id of['rIni','rFim','rInt','rObs'])$(id).addEventListener('input',()=>{rDirty=true;rPrev()});
 $('rDate').onchange=e=>{if(e.target.value)loadForm(e.target.value)};
+function setMan(open){$('manBox').hidden=!open;$('manBtn').setAttribute('aria-expanded',open);$('manBtn').textContent=open?t('man_close'):t('man_open');if(open)loadForm(rK||todayK())}
+$('manBtn').onclick=()=>setMan($('manBox').hidden);
 $('rHoje').onclick=()=>loadForm(todayK());
 $('rOntem').onclick=()=>{const y=new Date();y.setDate(y.getDate()-1);loadForm(C.keyOf(y))};
 $('rSave').onclick=async()=>{
@@ -667,7 +697,7 @@ function renderHoje(){
   $('setupBox').hidden=!(S.base>0)?false:true;
   const ms=missing();$('missBox').hidden=!ms.length;
   $('miss').innerHTML=ms.map(k=>{const d=C.parseKey(k);return `<button data-m="${k}">${d.getDate()} ${esc(wdS(d))}</button>`}).join('');
-  document.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{loadForm(x.dataset.m);scrollTo({top:0,behavior:'smooth'})});
+  document.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{setMan(true);loadForm(x.dataset.m);$('manBox').scrollIntoView({behavior:'smooth',block:'start'})});
   {const td0=C.parseKey(todayK());let ym=todayK().slice(0,7);
    const prevYm=x=>{const[y,m]=x.split('-').map(Number),d=new Date(y,m-2,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
    ym=prevYm(ym);let pd=C.payDate(ym,S.payDia);if(pd<td0){ym=todayK().slice(0,7);pd=C.payDate(ym,S.payDia)}
@@ -690,7 +720,7 @@ function renderMes(){
     const dt=C.parseKey(r.k),wd=dt.getDay(),x=r.turno;
     const hrs=r.yuk?esc(t('yuk_paid',S.yukyuH)):r.ini?`<b>${esc(r.ini)}–${esc(r.fim||'…')}</b> · ${t('int_s')} ${r.ini&&r.fim?r.int:'–'} · <b>${hm(r.total)}</b>${r.extra?` <span class="pos">+${hm(r.extra)}</span>`:''}${r.noite?` · ${t('night_s')} ${hm(r.noite)}`:''}${D[r.k]?.hayade?` · <b style="color:var(--gd)">${esc(t('hay_tag'))}</b>`:''}${r.fds?` · <b style="color:var(--pk)">${esc(t('esc_tag',r.fds))}</b>`:''}`:'';
     return `<li><button data-k="${r.k}" class="${wd%6===0?'wk':''}"><span class="dn">${dt.getDate()}<small>${esc(wdS(dt))}</small>${C.holiday(r.k)?`<small class="hol">${esc(C.holiday(r.k))}</small>`:''}</span><span class="tg ${esc(x)}">${esc(tn(x))}</span>
-      <span class="hr">${hrs}${r.obs?`<br>${esc(r.obs)}`:''}${r.cedo?` <span class="neg">· ${esc(t('early'))}</span>`:''}${r.open&&r.k!==k?` <span class="neg">· ${esc(t('nofim'))}</span>`:''}</span>
+      <span class="hr">${hrs}${r.obs?`<br>${esc(r.obs)}`:''}${r.atraso?` <span style="color:#ff9f43">· ${esc(t('tag_atraso'))}</span>`:''}${r.cedo?` <span style="color:#ff9f43">· ${esc(t('early'))}</span>`:''}${r.open&&r.k!==k?` <span class="neg">· ${esc(t('nofim'))}</span>`:''}</span>
       <span class="am num">${r.pay?yen(r.pay):''}</span></button></li>`}).join('');
   document.querySelectorAll('#days button').forEach(b=>b.onclick=()=>openEditor(b.dataset.k));
   const ae=document.activeElement;
@@ -706,14 +736,14 @@ function renderMes(){
       :line(`<span class="mute">${t('d_none')}</span>`,''))+
       line(`${t('d_koyo')}<small>${S.temKoyo!==false?t('d_koyo_s',S.rKoyo):t('off')}</small>`,yen(o.koyo)+pctL(o.koyo,o))+
       line(t('d_base'),yen(o.baseIR))+
-      inLine(t('d_ir'),'fIr',mm.ir??'',String(o.irAuto),o.irManual?t('d_ir_calc',yen(o.irAuto)):(S.principal===false?t('d_ir_sec'):t('d_ir_s',S.dep,o.irAno)),pctL(o.ir,o))+
-      inLine(t('d_jumin'),'fJumin',mm.jumin??'',String(o.juminAuto),o.juminManual?t('d_jm_would',yen(o.juminAuto)):(o.juminAuto?t('d_jm_auto'):t('d_jm_none')),pctL(o.jumin,o))+
+      inLine(t('d_ir'),'fIr',mm.ir??'',HIDE?'•••':String(o.irAuto),o.irManual?t('d_ir_calc',yen(o.irAuto)):(S.principal===false?t('d_ir_sec'):t('d_ir_s',S.dep,o.irAno)),pctL(o.ir,o))+
+      inLine(t('d_jumin'),'fJumin',mm.jumin??'',HIDE?'•••':String(o.juminAuto),o.juminManual?t('d_jm_would',yen(o.juminAuto)):(o.juminAuto?t('d_jm_auto'):t('d_jm_none')),pctL(o.jumin,o))+
       inLine(t('d_outros'),'fOutros',mm.outros??'','0',t('d_outros_s'))+inLine(t('d_adiant'),'fAdiant',mm.adiant??'','0')+line(t('d_total'),yen(o.desc)+pctL(o.desc,o),'big')+`<p class="mute" style="font-size:13px;margin:10px 0 0">${esc(t('d_rate_note'))}</p>`;
     for(const[id,f]of[['fBonus','bonus'],['fIr','ir'],['fJumin','jumin'],['fOutros','outros'],['fAdiant','adiant']])
       $(id).onchange=e=>saveMonth(vm,{[f]:e.target.value===''?null:+e.target.value});
   }
   $('freq').innerHTML=line(t('q_work'),o.work)+line(t('q_folga'),o.folga)+(o.faltas?line(t('q_falta'),o.faltas):'')+(o.pagos+o.faltas?line(`<b>${t('q_rate')}</b>`,`<b class="${(o.pagos/(o.pagos+o.faltas))<.8?'neg':'pos'}">${pctN(o.pagos/(o.pagos+o.faltas))}</b>`):'')+line(t('q_yuk'),t('q_days',o.yuk))+line(t('q_pagos'),o.pagos)+
-    (S.arubaito?'':line(t('q_cedo',hm(S.jornada)),o.cedo))+line(t('q_hours'),hm(o.tot))+line(t('q_ext'),hm(o.extra))+line(t('q_night'),hm(o.noite));
+    line(t('q_atraso'),o.atrasos)+line(t('q_cedo2'),o.cedo)+line(t('q_hours'),hm(o.tot))+line(t('q_ext'),hm(o.extra))+line(t('q_night'),hm(o.noite));
 }
 function yearData(y,c=calc){const k=todayK(),n=nowHM();return Array.from({length:12},(_,i)=>c.month(`${y}-${pad(i+1)}`,k,n))}
 function renderAno(){
@@ -745,9 +775,20 @@ function falta(a,b){
   const and=t('and');const s=p.length>1?p.slice(0,-1).join(sp?', ':'')+(and?` ${and} `:'')+p[p.length-1]:p[0];
   return s+' '+t('tot_days',tot);
 }
+function renderYukyuIni(y){
+  const off=S.yukyuTipo==='off';$('yiBox').hidden=off;if(off)return;
+  $('yiCalc').textContent=t('y_calc',fd(C.parseKey(S.admissao)),y.conc);
+  const ini=S.yukyuIni;
+  if(document.activeElement?.closest?.('#yiBox')==null){$('yiDays').value=ini?ini.saldo:'';$('yiDate').value=ini?ini.data:todayK()}
+  $('yiRm').hidden=!ini;
+  $('yiCur').textContent=ini?t('yi_cur',ini.saldo,fd(C.parseKey(ini.data)))+(y.ajuste?' '+t('yi_extra',y.ajuste):''):'';
+}
+$('yiSave').onclick=()=>{const n=$('yiDays').value,d=$('yiDate').value;if(n===''||!d||+n<0)return;S.yukyuIni={saldo:Math.round(+n),data:d};document.activeElement?.blur();saveSettings()};
+$('yiRm').onclick=()=>{delete S.yukyuIni;S.yukyuIni=null;saveSettings()};
 function renderYukyu(){
   const k=todayK(),y=calc.yukyu(k),hoje=C.parseKey(k),u=t('q_days','');
   $('ySaldo').textContent=t('q_days',y.saldo);$('yConc').textContent=t('q_days',y.conc);$('yUsado').textContent=t('q_days',y.usado);
+  renderYukyuIni(y);
   if(y.off){$('yukNext').innerHTML=`<div class="mute">${esc(t('y_offmsg'))}</div>`;$('yAlert').textContent='';$('lotsWrap').hidden=true;return}
   const nx=y.lots.find(l=>l.st==='futuro'),vig=y.lots.filter(l=>l.st==='vigente');
   $('yukNext').innerHTML=nx?`<h3 style="margin:0 0 6px">${esc(vig.length?t('y_next'):t('y_first'))}</h3>
@@ -887,18 +928,18 @@ let eK=null,eT='';
 function drawSeg(){$('eTurno').innerHTML=turnos().map(x=>`<button aria-pressed="${x===eT}" data-x="${x}">${esc(tn(x))}</button>`).join('');
   document.querySelectorAll('#eTurno button').forEach(b=>b.onclick=()=>{eT=b.dataset.x;drawSeg();ePrev()});
   $('eTimes').hidden=!(eT==='DIA'||eT==='NOITE')}
-function draft(){const w=eT==='DIA'||eT==='NOITE';return{turno:eT,hayade:w&&$('eHay').checked||undefined,ini:w&&$('eIni').value||undefined,fim:w&&$('eFim').value||undefined,
+function draft(){const w=eT==='DIA'||eT==='NOITE';return{turno:eT,hayade:w&&$('eHay').checked||undefined,atraso:w&&$('eAtr').checked||undefined,cedo:w&&$('eCed').checked||undefined,ini:w&&$('eIni').value||undefined,fim:w&&$('eFim').value||undefined,
   int:w&&$('eInt').value!==''?+$('eInt').value:undefined,obs:$('eObs').value.trim()||undefined}}
 function ePrev(){const o=draft();const r=C.make(S,{...D,[eK]:{kind:'day',date:eK,...o}},M).day(eK,null);$('ePrev').textContent=prevText(r,o)}
 function openEditor(k){
   if(!loaded)return;eK=k;const d=D[k]||{},dt=C.parseKey(k);
   eT=d.turno||(S.arubaito||dt.getDay()%6!==0?'DIA':'FOLGA');
   $('eTitle').textContent=cap(dt.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  $('eIni').value=d.ini||(S.arubaito?'':stdIni(eT));$('eFim').value=d.fim||'';$('eInt').value=d.int??'';$('eObs').value=d.obs||'';$('eHay').checked=!!d.hayade;
+  $('eIni').value=d.ini||(S.arubaito?'':stdIni(eT));$('eFim').value=d.fim||'';$('eInt').value=d.int??'';$('eObs').value=d.obs||'';$('eHay').checked=!!d.hayade;$('eAtr').checked=!!d.atraso;$('eCed').checked=!!d.cedo;
   $('eHayL').hidden=!!S.arubaito;drawSeg();ePrev();$('ov').hidden=false;$('eSave').focus();
 }
 const closeE=()=>{$('ov').hidden=true};
-for(const id of['eIni','eFim','eInt','eHay'])$(id).addEventListener('input',ePrev);
+for(const id of['eIni','eFim','eInt','eHay','eAtr','eCed'])$(id).addEventListener('input',ePrev);
 $('eCancel').onclick=closeE;$('ov').onclick=e=>{if(e.target.id==='ov')closeE()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeE()});
 $('eSave').onclick=()=>{const o=draft();closeE();saveDay(eK,o)};
@@ -967,7 +1008,8 @@ $('csv').onclick=async()=>{
 
 function renderAjuda(){
   const sec=(L[lang]&&L[lang].help)||L.pt.help;
-  $('helpBody').innerHTML=sec.map(([ti,items])=>`<div class="box"><h3>${esc(ti)}</h3><ol>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+  const extra=(L[lang]&&L[lang].help_add)||{};
+  $('helpBody').innerHTML=sec.map(([ti,items0],i)=>[ti,[...items0,...(extra[i]||[])]]).map(([ti,items])=>`<div class="box"><h3>${esc(ti)}</h3><ol>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
 }
 /* ---------- navegação ---------- */
 const VIEWS=['hoje','mes','ano','yukyu','ajustes','ajuda'];

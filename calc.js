@@ -160,13 +160,19 @@
       }
       r.int = int; r.total = tot; r.normal = Math.min(tot, S.jornada); r.extra = tot - r.normal; r.noite = no; r.fds = fds;
       r.pay = b * r.normal / 60 + b * (1 + S.pExtra / 100) * r.extra / 60 + b * S.pNoite / 100 * no / 60 + b * fds / 100 * tot / 60;
-      r.work = tot > 0; r.cedo = !S.arubaito && tot > 0 && tot < S.jornada;
+      r.work = tot > 0;
+      /* 遅刻 / 早退: automático em empresa com horário fixo, ou marcado à mão */
+      const fixo = !S.arubaito && (t === 'DIA' || t === 'NOITE' || !t);
+      const std = toMin(t === 'NOITE' ? (S.iniNoite || '20:30') : (S.iniDia || '08:30'));
+      const fimStd = std + S.jornada + S.intCurto;
+      r.atraso = !!d.atraso || (fixo && !d.hayade && s > std);
+      r.cedo = !!d.cedo || (fixo && tot > 0 && s + span < fimStd);
       return r;
     }
 
     function month(ym, today, nowHM, semDesc) {
       const [y, m] = ym.split('-').map(Number), n = new Date(y, m, 0).getDate(), b = S.base;
-      const o = { ym, days: [], faltas: 0, tot: 0, normal: 0, extra: 0, noite: 0, pNorm: 0, pExtra: 0, bruto: 0, work: 0, folga: 0, yuk: 0, cedo: 0, d8: 0, dPay: 0 };
+      const o = { ym, days: [], faltas: 0, atrasos: 0, tot: 0, normal: 0, extra: 0, noite: 0, pNorm: 0, pExtra: 0, bruto: 0, work: 0, folga: 0, yuk: 0, cedo: 0, d8: 0, dPay: 0 };
       for (let i = 1; i <= n; i++) {
         const k = `${ym}-${pad(i)}`, r = day(k, k === today ? nowHM : null);
         o.days.push(r);
@@ -175,7 +181,7 @@
         if (r.work) o.work++; if (r.yuk) o.yuk++;
         if (r.turno === 'FOLGA' || r.turno === 'FERIADO') o.folga++;
         if (r.falta) o.faltas++;
-        if (r.cedo) o.cedo++; if (r.work && r.total >= S.jornada) o.d8++; if (r.pay > 0) o.dPay++;
+        if (r.cedo) o.cedo++; if (r.atraso) o.atrasos++; if (r.work && r.total >= S.jornada) o.d8++; if (r.pay > 0) o.dPay++;
       }
       o.bruto = Math.round(o.bruto); o.pNorm = Math.round(o.pNorm); o.pExtra = Math.round(o.pExtra);
       o.pAdic = o.bruto - o.pNorm - o.pExtra; o.pagos = o.work + o.yuk;
@@ -214,17 +220,28 @@
         const gr = new Date(adm.getFullYear(), adm.getMonth() + 6 + 12 * i, adm.getDate());
         lots.push({ n: i + 1, g: gr, e: new Date(gr.getFullYear() + 2, gr.getMonth(), gr.getDate()), y1: new Date(gr.getFullYear() + 1, gr.getMonth(), gr.getDate()), dias: sched[Math.min(i, 6)], used: 0, used1y: 0 });
       }
-      let semSaldo = 0;
-      for (const k of Object.keys(D).filter(k => D[k].turno === 'YUKYU').sort()) {
+      let semSaldo = 0, ajuste = 0;
+      /* Saldo informado pela pessoa (quem começou a usar o app depois de já trabalhar):
+         em `data` ela tinha `saldo` dias. O que falta foi usado antes do app, tirando dos lotes mais antigos. */
+      const ini = S.yukyuIni && S.yukyuIni.data ? S.yukyuIni : null;
+      if (ini) {
+        const di = parseKey(ini.data);
+        const vigI = lots.filter(l => l.g <= di && di < l.e);
+        let antes = vigI.reduce((a, l) => a + l.dias, 0) - (+ini.saldo || 0);
+        if (antes < 0) { lots.push({ n: '+', g: di, e: new Date(di.getFullYear() + 2, di.getMonth(), di.getDate()), y1: new Date(di.getFullYear() + 1, di.getMonth(), di.getDate()), dias: -antes, used: 0, used1y: 0, extra: true }); ajuste = -antes; antes = 0; }
+        for (const l of vigI) { const u = Math.min(antes, l.dias); l.used += u; l.antes = u; antes -= u; }
+      }
+      for (const k of Object.keys(D).filter(k => D[k].turno === 'YUKYU' && (!ini || k >= ini.data)).sort()) {
         const d = parseKey(k);
-        const l = lots.find(l => l.g <= d && d < l.e && l.used < l.dias);
+        const l = lots.filter(l => l.g <= d && d < l.e && l.used < l.dias).sort((a, b) => a.g - b.g)[0];
         if (l) l.used++; else semSaldo++;
         lots.forEach(l => { if (l.g <= d && d < l.y1) l.used1y++; });
       }
       lots.forEach(l => { l.rest = l.dias - l.used; l.st = today < l.g ? 'futuro' : today >= l.e ? 'expirado' : 'vigente'; });
       const vig = lots.filter(l => l.st === 'vigente');
       const atual = lots.filter(l => l.g <= today && today < l.y1 && l.dias >= 10).pop();
-      return { lots, semSaldo, saldo: vig.reduce((a, l) => a + l.rest, 0), conc: lots.filter(l => l.st !== 'futuro').reduce((a, l) => a + l.dias, 0), usado: lots.reduce((a, l) => a + l.used, 0) + semSaldo, atual };
+      lots.sort((a, b) => a.g - b.g);
+      return { lots, semSaldo, ajuste, ini, saldo: vig.reduce((a, l) => a + l.rest, 0), conc: lots.filter(l => l.st !== 'futuro' && !l.extra).reduce((a, l) => a + l.dias, 0), usado: lots.reduce((a, l) => a + l.used, 0) + semSaldo, atual };
     }
 
     function teiji(Y, today, nowHM) {
