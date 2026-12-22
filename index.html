@@ -67,10 +67,14 @@ nav a[aria-current]{color:var(--cy);background:color-mix(in srgb,var(--cy) 10%,t
 .hero{padding:18px 0 8px}
 .panel{background:linear-gradient(160deg,color-mix(in srgb,var(--cy) 8%,transparent),rgba(255,255,255,.02) 40%);border:1px solid color-mix(in srgb,var(--cy) 28%,transparent);border-radius:22px;padding:18px;box-shadow:0 0 0 1px color-mix(in srgb,var(--cy) 5%,transparent),0 20px 60px -30px color-mix(in srgb,var(--cy) 35%,transparent)}
 #hdate{color:var(--mute);font-size:15px}
-.flags{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:10px}
-.flags button{padding:0;min-height:0;width:40px;height:28px;border-radius:7px;overflow:hidden;border:2px solid transparent;background:none;opacity:.55;transition:opacity .15s,transform .15s}
-.flags button svg{display:block;width:100%;height:100%}
-.flags button[aria-pressed=true]{opacity:1;border-color:var(--cy);transform:scale(1.08);box-shadow:0 0 12px -2px var(--cy)}
+.flags{position:relative;display:flex;justify-content:flex-end;margin-bottom:8px}
+#flagBtn{padding:4px 8px;min-height:36px;display:flex;align-items:center;gap:6px;border-radius:10px}
+#flagBtn svg,.flagmenu svg{display:block;width:34px;height:23px;border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#flagBtn::after{content:"";width:0;height:0;border:5px solid transparent;border-top-color:currentColor;margin-top:5px;opacity:.7}
+.flagmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:15;background:var(--bg2);border:1px solid color-mix(in srgb,var(--cy) 40%,transparent);border-radius:14px;padding:6px;display:grid;gap:2px;min-width:190px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+.flagmenu button{display:flex;align-items:center;gap:12px;border:0;background:none;min-height:44px;padding:0 10px;border-radius:10px;font-size:16px;text-align:start;color:var(--ink)}
+.flagmenu button:hover,.flagmenu button[aria-checked=true]{background:color-mix(in srgb,var(--cy) 14%,transparent)}
+.flagmenu button[aria-checked=true]::after{content:"✓";margin-inline-start:auto;color:var(--cy);font-weight:700}
 #empTag{font-family:var(--disp);font-size:13px;color:var(--cy);border:1px solid color-mix(in srgb,var(--cy) 40%,transparent);border-radius:99px;padding:2px 10px 2px 3px;margin-inline-start:6px;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .lg{display:inline-grid;place-items:center;border-radius:28%;overflow:hidden;flex:none;font-family:var(--disp);font-weight:700;color:var(--onacc);letter-spacing:.02em;line-height:1}
 .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
@@ -123,7 +127,7 @@ h3{font-size:18px;margin:28px 0 10px;color:var(--ink)}
 </style>
 <div id="v-hoje">
  <div class="hero"><div class="wrap"><div class="panel">
-  <div class="flags" id="flags" role="group" aria-label="Idioma"></div>
+  <div class="flags"><button id="flagBtn" aria-haspopup="true" aria-expanded="false"></button><div id="flagMenu" class="flagmenu" role="menu" hidden></div></div>
   <div id="hdate"></div>
   <div id="clock" class="num">--:--</div>
   <div class="pbtns"><button id="pIn" disabled data-t="btn_in">Entrada</button><button id="pOut" disabled data-t="btn_out">Saída</button></div>
@@ -301,7 +305,6 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
    <div style="display:flex;gap:12px;align-items:center;grid-column:1/-1"><span id="logoPrev"></span>
     <div style="display:grid;gap:6px"><span class="mute" style="font-size:13px" data-t="logo_p"></span>
      <div class="acts" style="margin:0"><label class="chip" style="display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);font-size:14px"><span data-t="logo_up"></span><input type="file" id="logoFile" accept="image/*" hidden></label><button id="logoRm" data-t="logo_rm"></button></div></div></div>
-   <label><span data-t="lang"></span><select id="langSel2"></select></label>
    <label><span data-t="f_yukyuTipo"></span><select id="empYk"></select></label>
    <label class="chk"><input type="checkbox" id="empAru"><span data-t="f_arubaito"></span></label>
   </div>
@@ -372,7 +375,7 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
 .hsec li{line-height:1.45}
 </style>
 <section class="v" id="v-ajuda" hidden><div class="wrap">
- <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h2 class="t" data-t="help_title" style="margin:0;margin-inline-end:auto"></h2><select id="langSel" aria-label="Idioma" style="min-height:40px"></select></div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h2 class="t" data-t="help_title" style="margin:0;margin-inline-end:auto"></h2></div>
  <p class="mute" data-t="help_intro"></p>
  <div class="hsec" id="helpBody"></div>
  <div class="acts"><a href="#ajustes"><button class="pri" data-t="nav_aj"></button></a><a href="#hoje"><button data-t="nav_hoje"></button></a></div>
@@ -404,8 +407,8 @@ tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--cy) 50%,tr
 </div></div>
 
 <script>window.PONTO_CLEAN=true;window.PONTO_SITE=true</script>
-<script src="i18n.js?v=1797816001"></script>
-<script src="calc.js?v=1797816001"></script>
+<script src="i18n.js?v=1797900751"></script>
+<script src="calc.js?v=1797900751"></script>
 <script>
 {
 const C=window.Calc,L=window.I18N,$=i=>document.getElementById(i),pad=C.pad;
@@ -551,20 +554,24 @@ const FLAG={
  ru:`<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039a6"/><rect y="13.33" width="30" height="6.67" fill="#d52b1e"/></svg>`,
  en:`<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/>${[0,2,4,6,8,10,12].map(i=>`<rect y="${(i*20/13).toFixed(2)}" width="30" height="${(20/13).toFixed(2)}" fill="#b22234"/>`).join('')}<rect width="13" height="10.77" fill="#3c3b6e"/><g fill="#fff">${[[2,2],[5,2],[8,2],[11,2],[3.5,4.4],[6.5,4.4],[9.5,4.4],[2,6.8],[5,6.8],[8,6.8],[11,6.8],[3.5,9.1],[6.5,9.1],[9.5,9.1]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".6"/>`).join('')}</g></svg>`};
 function drawFlags(){
-  $('flags').innerHTML=LANGS.filter(l=>L[l]).map(l=>`<button data-lang="${l}" aria-pressed="${l===lang}" aria-label="${esc(L[l]._name)}" title="${esc(L[l]._name)}">${FLAG[l]}</button>`).join('');
-  document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+  $('flagBtn').innerHTML=FLAG[lang]||'';$('flagBtn').setAttribute('aria-label',L[lang]._name);$('flagBtn').title=L[lang]._name;
+  $('flagMenu').innerHTML=LANGS.filter(l=>L[l]).map(l=>`<button role="menuitemradio" aria-checked="${l===lang}" data-lang="${l}">${FLAG[l]}<span>${esc(L[l]._name)}</span></button>`).join('');
+  document.querySelectorAll('#flagMenu [data-lang]').forEach(b=>b.onclick=()=>{closeFlags();setLang(b.dataset.lang)});
 }
+function closeFlags(){$('flagMenu').hidden=true;$('flagBtn').setAttribute('aria-expanded','false')}
+$('flagBtn').onclick=e=>{e.stopPropagation();const open=$('flagMenu').hidden;$('flagMenu').hidden=!open;$('flagBtn').setAttribute('aria-expanded',String(open));if(open)$('flagMenu').querySelector('[aria-checked=true]')?.focus()};
+document.addEventListener('click',e=>{if(!$('flagMenu').hidden&&!e.target.closest('.flags'))closeFlags()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('flagMenu').hidden){closeFlags();$('flagBtn').focus()}});
 
 /* ---------- idioma ---------- */
 function applyI18n(){
   document.documentElement.lang=loc();document.title=t('app');
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));if($('manBtn'))$('manBtn').textContent=$('manBox').hidden?t('man_open'):t('man_close');
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));drawEye();
-  const opts=LANGS.filter(k=>L[k]).map(k=>`<option value="${k}">${esc(L[k]._name)}</option>`).join('');drawFlags();
-  for(const id of['langSel','langSel2']){$(id).innerHTML=opts;$(id).value=lang}
+  drawFlags();
 }
 function setLang(l){if(!L[l])return;lang=l;try{localStorage.setItem('ponto-lang',l)}catch(e){}applyI18n();fillEmpSel();render();if(loaded)saveMeta()}
-$('langSel').onchange=e=>setLang(e.target.value);$('langSel2').onchange=e=>setLang(e.target.value);
+
 
 /* ---------- seletor de empresa ---------- */
 const PAL=['#2ee6ff','#ff4d7d','#ffd166','#7cf29a','#8fb6ff','#ff9f43','#c3f73a','#ff7ae0'];
